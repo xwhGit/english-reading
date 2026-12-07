@@ -1,0 +1,180 @@
+# 英语阅读学习 App
+
+一款离线优先的英语阅读学习应用，支持文章分类浏览、沉浸式阅读、阅读进度恢复、生词收藏与数据埋点。基于 Flutter 构建，可在 iOS / Android / Web 运行。
+
+## 相关文档
+
+- [产品需求文档](PRD-英语阅读学习App.md)
+- [技术文档](技术文档.md)
+- [评测方案](评测方案-英语阅读学习App.md)
+
+## 技术栈
+
+- **框架**：Flutter 3.50.1 / Dart 3.14.0
+- **状态管理**：Riverpod
+- **路由**：go_router
+- **本地存储**：sqflite（SQLite，含 KV 配置表）
+- **网络预留**：dio
+- **动效**：flutter_animate + Flutter 内建动画（Hero / AnimationController）
+- **测试**：flutter_test + integration_test
+
+## 环境要求
+
+- Flutter SDK 3.50.1 或兼容版本（含 Dart 3.14.0）
+- iOS 开发：Xcode + iOS 模拟器或真机
+- Android 开发：Android Studio + Android SDK + 模拟器或真机
+- Web：任意现代浏览器
+
+检查环境：
+
+```bash
+flutter doctor
+```
+
+## 启动项目
+
+```bash
+# 1. 进入项目目录
+cd /Users/xwh/CodeBuddy/english-reading
+
+# 2. 安装依赖
+flutter pub get
+
+# 3. 查看可用设备
+flutter devices
+
+# 4. 运行（在第一个可用设备上启动）
+flutter run
+
+# 指定设备运行
+flutter run -d <device-id>
+```
+
+### 各平台运行
+
+```bash
+# iOS 模拟器
+flutter run -d ios
+
+# Android 模拟器 / 真机
+flutter run -d android
+
+# Web（Chrome）
+flutter run -d chrome
+```
+
+### Mock 账号
+
+登录页已预填测试账号，也可手动输入：
+
+| 账号 | 密码 |
+|------|------|
+| `reader@example.com` | `123456` |
+| `demo@example.com` | `123456` |
+
+登录为本地 Mock 校验，Token 保存在 SQLite `app_config` 表，重启 App 保持登录态。
+
+## 调试
+
+```bash
+# 静态分析（当前 0 issue）
+flutter analyze
+
+# 运行组件测试
+flutter test
+
+# 热重载：运行中输入 r
+# 热重启：运行中输入 R
+
+# 打开 DevTools（性能 / 网络 / Widget 树）
+flutter pub global activate devtools
+devtools
+```
+
+### 常用调试方式
+
+- **UI 检查**：运行后在 DevTools 中打开 Widget Inspector；
+- **动效帧率**：DevTools → Performance → 开启 `Repaint Rainbow` / `Performance Overlay`；
+- **本地数据库**：`flutter run` 后使用 DevTools 或设备文件管理器定位应用沙盒中的 `english_reading.db`；
+- **埋点调试**：事件落库在 `event_queue` 表，可查询待上报记录（`reported_at IS NULL`）；
+- **离线验证**：设备开启飞行模式后执行「列表 → 阅读 → 取词收藏 → 进度保存」链路。
+
+## 构建发布包
+
+```bash
+# Android APK
+flutter build apk --release
+
+# Android App Bundle
+flutter build appbundle --release
+
+# iOS（需配置签名）
+flutter build ios --release
+
+# Web
+flutter build web --release
+```
+
+## 项目结构
+
+```
+lib/
+├── main.dart                 # 入口
+├── app/                      # 应用壳与路由
+├── core/                     # 常量与主题
+├── data/                     # 模型 / 本地数据库 / DAO / 仓储
+├── features/                 # 按功能模块组织的页面
+│   ├── auth/                 # 登录
+│   ├── home/                 # 首页
+│   ├── article/              # 列表与详情
+│   ├── vocabulary/           # 生词本
+│   └── settings/             # 设置
+├── shared/                   # 通用组件与动效辅助
+└── analytics/                # 埋点事件与队列
+
+assets/data/seed_articles.json  # 首次启动种子数据
+test/                           # 测试
+```
+
+详细说明见 [技术文档](技术文档.md)。
+
+## 种子数据
+
+首次启动时自动将 `assets/data/seed_articles.json` 导入本地 SQLite；仅在文章表为空时导入，避免覆盖用户数据。新增文章可直接编辑该 JSON 文件（需保持 `id` 唯一）。
+
+## 提交规范
+
+提交信息采用 `<类型>(<范围>): <简要描述>` 格式，标题使用中文祈使句，不超过 50 字，结尾不加句号；范围可省略。
+
+常用类型：
+
+| 类型 | 含义 |
+|------|------|
+| `feat` | 新功能 |
+| `fix` | 修复缺陷 |
+| `docs` | 文档变更 |
+| `style` | 格式调整（不影响逻辑） |
+| `refactor` | 重构（不新增功能、不修复缺陷） |
+| `perf` | 性能优化 |
+| `test` | 测试相关 |
+| `build` | 构建或依赖变更 |
+| `ci` | CI 配置变更 |
+| `chore` | 杂项（脚手架、配置等） |
+| `revert` | 回滚提交 |
+
+范围使用模块名，如 `阅读`、`生词本`、`数据库`、`文档`。正文与标题空行分隔，说明改动动机和要点；脚注可写关联 Issue 或破坏性变更（`BREAKING CHANGE: ...`）。
+
+示例：
+
+```
+feat(阅读): 增加文章进度恢复能力
+
+阅读页退出时保存位置，下次进入自动滚动到上次进度。
+```
+
+## 已知限制
+
+- 当前为客户端为主的实现，未接入远端后端；同步能力通过 `dio` 预留；
+- 登录为本地 Mock 校验，非真实鉴权服务；
+- 页面中的文章正文与生词条目使用占位数据，真实数据接入点在 Repository 层；
+- 庆祝动效、搜索、AI 能力等后续版本功能尚未实现。

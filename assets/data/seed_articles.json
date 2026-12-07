@@ -1,0 +1,62 @@
+[
+  {
+    "id": "seed-1",
+    "title": "The Rise of Remote Work",
+    "coverUrl": "",
+    "category": "business",
+    "difficulty": "elementary",
+    "wordCount": 320,
+    "publishedAt": "2026-01-15T08:00:00Z",
+    "content": "Remote work has changed how teams collaborate across the world. Many companies now allow employees to work from anywhere, which improves flexibility and reduces commuting time. However, it also requires clear communication and strong self-discipline to stay productive."
+  },
+  {
+    "id": "seed-2",
+    "title": "Understanding Artificial Intelligence",
+    "coverUrl": "",
+    "category": "tech",
+    "difficulty": "intermediate",
+    "wordCount": 410,
+    "publishedAt": "2026-01-18T09:30:00Z",
+    "content": "Artificial intelligence is becoming part of everyday life. From recommendation systems to language translation, AI helps people make decisions faster. Understanding its strengths and limits allows us to use it as a useful tool rather than a mystery."
+  },
+  {
+    "id": "seed-3",
+    "title": "A Walk Through the Old Town",
+    "coverUrl": "",
+    "category": "culture",
+    "difficulty": "beginner",
+    "wordCount": 260,
+    "publishedAt": "2026-01-20T11:00:00Z",
+    "content": "The old town is full of narrow streets and small shops. Visitors can enjoy local food, listen to street music, and learn about the history of the city. Every corner has a story waiting to be discovered."
+  },
+  {
+    "id": "seed-4",
+    "title": "Small Habits, Big Changes",
+    "coverUrl": "",
+    "category": "daily",
+    "difficulty": "beginner",
+    "wordCount": 290,
+    "publishedAt": "2026-01-22T07:45:00Z",
+    "content": "Building a new habit does not require dramatic changes. Reading ten pages a day or writing a short note each evening can create lasting results over time. The key is consistency rather than intensity."
+  },
+  {
+    "id": "seed-5",
+    "title": "The Future of Green Energy",
+    "coverUrl": "",
+    "category": "tech",
+    "difficulty": "advanced",
+    "wordCount": 480,
+    "publishedAt": "2026-01-25T10:15:00Z",
+    "content": "Renewable energy sources such as solar and wind power are growing rapidly. Engineers are improving storage technologies to make these sources more reliable. The transition to green energy requires both innovation and careful planning."
+  },
+  {
+    "id": "seed-6",
+    "title": "Learning a Language Through Stories",
+    "coverUrl": "",
+    "category": "culture",
+    "difficulty": "intermediate",
+    "wordCount": 350,
+    "publishedAt": "2026-01-28T13:20:00Z",
+    "content": "Stories provide context that makes new words easier to remember. Instead of memorizing isolated vocabulary, learners encounter words naturally within a narrative. This approach improves both comprehension and long-term retention."
+  }
+]
