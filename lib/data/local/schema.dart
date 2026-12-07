@@ -41,12 +41,13 @@ class DatabaseSchema {
   /// 埋点事件队列表：离线落库、批量上报、event_id 幂等去重。
   static const String createEventQueue = '''
     CREATE TABLE IF NOT EXISTS event_queue (
-      event_id    TEXT PRIMARY KEY,
-      event_name  TEXT NOT NULL,
-      payload     TEXT NOT NULL,
-      created_at  TEXT NOT NULL,
-      retry_count INTEGER NOT NULL DEFAULT 0,
-      reported_at TEXT
+      event_id      TEXT PRIMARY KEY,
+      event_name    TEXT NOT NULL,
+      payload       TEXT NOT NULL,
+      created_at    TEXT NOT NULL,
+      retry_count   INTEGER NOT NULL DEFAULT 0,
+      reported_at   TEXT,
+      next_retry_at TEXT
     )
   ''';
 
@@ -70,6 +71,11 @@ class DatabaseSchema {
     CREATE INDEX IF NOT EXISTS idx_event_queue_reported ON event_queue(reported_at)
   ''';
 
+  /// 退避事件扫描：先按是否上报，再按下次可重试时间。
+  static const String indexEventQueueRetry = '''
+    CREATE INDEX IF NOT EXISTS idx_event_queue_retry ON event_queue(reported_at, next_retry_at)
+  ''';
+
   static const List<String> createStatements = [
     createArticles,
     createReadingProgress,
@@ -79,5 +85,6 @@ class DatabaseSchema {
     indexArticlesCategory,
     indexVocabularyWord,
     indexEventQueueReported,
+    indexEventQueueRetry,
   ];
 }

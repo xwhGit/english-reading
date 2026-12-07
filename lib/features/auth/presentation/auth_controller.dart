@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
 import '../../../data/models/user.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -35,6 +39,7 @@ class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
     final user = ref.watch(initialUserProvider);
+    ref.read(analyticsTrackerProvider).setUserId(user?.username);
     return AuthState(
       status: user == null ? AuthStatus.unauthenticated : AuthStatus.authenticated,
       user: user,
@@ -43,23 +48,36 @@ class AuthController extends Notifier<AuthState> {
 
   Future<User?> login(String username, String password) async {
     final user = await _repository.login(username, password);
-    if (user != null) _setAuthenticated(user);
+    if (user != null) {
+      _setAuthenticated(user);
+      unawaited(ref.read(analyticsTrackerProvider).track(AnalyticsEvents.login));
+    }
     return user;
   }
 
   Future<User> register(String username, String password) async {
     final user = await _repository.register(username, password);
     _setAuthenticated(user);
+    unawaited(ref.read(analyticsTrackerProvider).track(AnalyticsEvents.register));
     return user;
   }
 
   Future<void> logout() async {
+    final username = state.user?.username;
+    unawaited(
+      ref.read(analyticsTrackerProvider).track(
+            AnalyticsEvents.logout,
+            params: {AnalyticsParams.userId: username ?? 'anonymous'},
+          ),
+    );
+    ref.read(analyticsTrackerProvider).setUserId(null);
     await _repository.logout();
     state = const AuthState(status: AuthStatus.unauthenticated);
     _bumpRevision();
   }
 
   void _setAuthenticated(User user) {
+    ref.read(analyticsTrackerProvider).setUserId(user.username);
     state = AuthState(status: AuthStatus.authenticated, user: user);
     _bumpRevision();
   }

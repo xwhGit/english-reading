@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
 import '../../../core/constants.dart';
 import '../../../data/models/article.dart';
 import '../../../data/repositories/article_repository.dart';
@@ -76,6 +78,14 @@ class ArticleListController extends Notifier<ArticleListState> {
   }
 
   Future<void> refresh() async {
+    unawaited(
+      ref.read(analyticsTrackerProvider).track(
+            AnalyticsEvents.listRefresh,
+            params: {
+              AnalyticsParams.articleCount: state.articles.length,
+            },
+          ),
+    );
     _visibleCount = pageSize;
     state = _buildState(
       status: state.status == ArticleListStatus.error
@@ -91,6 +101,20 @@ class ArticleListController extends Notifier<ArticleListState> {
 
   void setCategory(String? category) {
     if (_category == category) return;
+    final previous = _category;
+    unawaited(
+      ref.read(analyticsTrackerProvider).track(
+            AnalyticsEvents.categorySwitch,
+            params: {
+              AnalyticsParams.category: category == null
+                  ? 'all'
+                  : AppConstants.categoryKeys[category] ?? category,
+              AnalyticsParams.previousCategory: previous == null
+                  ? 'all'
+                  : AppConstants.categoryKeys[previous] ?? previous,
+            },
+          ),
+    );
     _category = category;
     _visibleCount = pageSize;
     state = _buildState(status: ArticleListStatus.ready);
@@ -98,6 +122,20 @@ class ArticleListController extends Notifier<ArticleListState> {
 
   void setDifficulty(String? difficulty) {
     if (_difficulty == difficulty) return;
+    final previous = _difficulty;
+    unawaited(
+      ref.read(analyticsTrackerProvider).track(
+            AnalyticsEvents.difficultySwitch,
+            params: {
+              AnalyticsParams.difficulty: difficulty == null
+                  ? 'all'
+                  : AppConstants.difficultyKeys[difficulty] ?? difficulty,
+              AnalyticsParams.previousDifficulty: previous == null
+                  ? 'all'
+                  : AppConstants.difficultyKeys[previous] ?? previous,
+            },
+          ),
+    );
     _difficulty = difficulty;
     _visibleCount = pageSize;
     state = _buildState(status: ArticleListStatus.ready);
@@ -126,6 +164,22 @@ class ArticleListController extends Notifier<ArticleListState> {
       _completedIds = results[1] as Set<String>;
       _visibleCount = pageSize;
       state = _buildState(status: ArticleListStatus.ready);
+      unawaited(
+        ref.read(analyticsTrackerProvider).track(
+              AnalyticsEvents.articleListExposure,
+              params: {
+                AnalyticsParams.articleCount: state.articles.length,
+                if (_category != null) AnalyticsParams.category: _category,
+                if (_difficulty != null) AnalyticsParams.difficulty: _difficulty,
+              },
+            ),
+      );
+      unawaited(
+        ref.read(analyticsTrackerProvider).track(
+              AnalyticsEvents.offlineHit,
+              params: {AnalyticsParams.source: 'list'},
+            ),
+      );
     } catch (_) {
       state = _buildState(
         status: ArticleListStatus.error,

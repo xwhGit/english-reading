@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,6 +50,9 @@ class SettingsPage extends ConsumerWidget {
           _AccountCard(
             onHome: () => context.go('/home'),
             onLogout: () => ref.read(authProvider.notifier).logout(),
+            onAnalyticsDebug: kDebugMode
+                ? () => context.go('/analytics-debug')
+                : null,
           ),
         ],
       ),
@@ -243,10 +247,15 @@ class _PreferenceCard extends StatelessWidget {
 }
 
 class _AccountCard extends StatelessWidget {
-  const _AccountCard({required this.onHome, required this.onLogout});
+  const _AccountCard({
+    required this.onHome,
+    required this.onLogout,
+    this.onAnalyticsDebug,
+  });
 
   final VoidCallback onHome;
   final VoidCallback onLogout;
+  final VoidCallback? onAnalyticsDebug;
 
   @override
   Widget build(BuildContext context) {
@@ -275,6 +284,14 @@ class _AccountCard extends StatelessWidget {
             title: const Text('返回首页', style: TextStyle(fontSize: 14)),
             onTap: onHome,
           ),
+          if (onAnalyticsDebug != null)
+            ListTile(
+              key: const ValueKey('analytics-debug-entry'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: const Icon(Icons.analytics_outlined, size: 20),
+              title: const Text('埋点调试', style: TextStyle(fontSize: 14)),
+              onTap: onAnalyticsDebug,
+            ),
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
             leading: const Icon(Icons.logout, size: 20, color: AppPalette.error),

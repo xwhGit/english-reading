@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../analytics/analytics_lifecycle.dart';
 import '../features/article/presentation/article_detail_page.dart';
 import '../features/article/presentation/article_list_page.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/auth/presentation/register_page.dart';
+import '../features/debug/presentation/analytics_debug_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../features/vocabulary/presentation/vocabulary_page.dart';
@@ -25,6 +27,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/login',
     refreshListenable: revision,
+    observers: [ref.read(analyticsRouteObserverProvider)],
     redirect: (context, state) {
       final location = state.matchedLocation;
       final isAuthRoute = location == '/login' || location == '/register';
@@ -41,6 +44,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: '/analytics-debug',
+        builder: (context, state) => const AnalyticsDebugPage(),
       ),
       StatefulShellRoute.indexedStack(
         key: _shellKey,

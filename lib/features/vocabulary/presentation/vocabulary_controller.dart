@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
 import '../../../data/models/vocabulary_item.dart';
 import '../../../data/repositories/repository_providers.dart';
 
@@ -82,13 +84,23 @@ class VocabularyController extends Notifier<VocabularyState> {
   /// 先即时移除再落库；失败时回滚，保证删除反馈不等待原生 IO。
   Future<void> remove(String id) async {
     final previous = state;
-    if (previous.items.every((item) => item.id != id)) return;
+    final target = previous.items.where((item) => item.id == id).firstOrNull;
+    if (target == null) return;
     state = previous.copyWith(
       status: VocabularyStatus.ready,
       items: previous.items.where((item) => item.id != id).toList(),
     );
     try {
       await ref.read(vocabularyRepositoryProvider).remove(id);
+      unawaited(
+        ref.read(analyticsTrackerProvider).track(
+              AnalyticsEvents.wordDelete,
+              params: {
+                AnalyticsParams.word: target.word,
+                AnalyticsParams.articleId: target.articleId,
+              },
+            ),
+      );
       if (ref.mounted) await load();
     } catch (error) {
       if (ref.mounted) {

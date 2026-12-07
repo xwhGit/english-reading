@@ -1,10 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
+import '../../../analytics/analytics_tracker.dart';
 import '../../../core/constants.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_palette.dart';
@@ -69,10 +73,16 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
   String? _completionArticleId;
   bool? _lastCompletion;
   bool _celebrationScheduled = false;
+  bool _finishTracked = false;
+  int _pendingReadSeconds = 0;
+  int _articleReadSeconds = 0;
+  double _reportedDepth = 0;
+  late final AnalyticsTracker _analyticsTracker;
 
   @override
   void initState() {
     super.initState();
+    _analyticsTracker = ref.read(analyticsTrackerProvider);
     WidgetsBinding.instance.addObserver(this);
     _entryController = AnimationController(
       vsync: this,
@@ -106,6 +116,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
 
     final oldNotifier = _progressNotifier;
     _flushPosition(notifier: oldNotifier, force: true);
+    _flushPendingReadEvent();
     _stopReadingTimer();
     _wordOverlay?.hide();
     _wordOverlay = null;
@@ -126,6 +137,9 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _completionArticleId = null;
     _lastCompletion = null;
     _celebrationScheduled = false;
+    _finishTracked = false;
+    _articleReadSeconds = 0;
+    _reportedDepth = 0;
     _entryController.reset();
     _jumpTo(0);
     _startReadingTimer(widget.articleId);
@@ -143,7 +157,26 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
       case AppLifecycleState.detached:
         _stopReadingTimer();
         _flushPosition(force: true);
+        _flushPendingReadEvent();
     }
+  }
+
+  AnalyticsTracker get _tracker => _analyticsTracker;
+
+  void _flushPendingReadEvent() {
+    if (_pendingReadSeconds <= 0) return;
+    final seconds = _pendingReadSeconds;
+    _pendingReadSeconds = 0;
+    unawaited(
+      _tracker.track(
+        AnalyticsEvents.readDuration,
+        params: {
+          AnalyticsParams.articleId: widget.articleId,
+          AnalyticsParams.seconds: seconds,
+          AnalyticsParams.progressPercent: _progress,
+        },
+      ),
+    );
   }
 
   void _onScroll() {
@@ -163,6 +196,19 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     if (!moved && !completionChanged) return;
 
     if (moved) setState(() => _progress = next);
+    final depthBucket = (next * 10).floor().clamp(0, 10);
+    if (depthBucket > _reportedDepth) {
+      _reportedDepth = depthBucket.toDouble();
+      unawaited(
+        _tracker.track(
+          AnalyticsEvents.scrollDepth,
+          params: {
+            AnalyticsParams.articleId: widget.articleId,
+            AnalyticsParams.depthPercent: depthBucket * 10,
+          },
+        ),
+      );
+    }
     _lastKnownOffset = offset.round();
     _pendingPosition = _PendingPosition(
       progress: next,
@@ -235,6 +281,9 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     final target = _progressNotifier;
     if (target == null) return;
     unawaited(target.saveProgress(additionalSeconds: 1));
+    _pendingReadSeconds += 1;
+    _articleReadSeconds += 1;
+    if (_pendingReadSeconds >= 30) _flushPendingReadEvent();
   }
 
   void _jumpTo(double offset) {
@@ -453,6 +502,16 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
 
     final definition = MockDictionary.lookup(match.word).storedDefinition;
     final sourceOffset = paragraph.start + match.start;
+    unawaited(
+      _tracker.track(
+        AnalyticsEvents.wordLookup,
+        params: {
+          AnalyticsParams.word: match.word,
+          AnalyticsParams.articleId: widget.articleId,
+          AnalyticsParams.sourceOffset: sourceOffset,
+        },
+      ),
+    );
     _wordOverlay?.hide();
     _wordOverlay = WordPickOverlay(
       context: context,
@@ -468,10 +527,42 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
           createdAt: DateTime.now(),
         );
         await ref.read(vocabularyRepositoryProvider).collect(item);
+        unawaited(
+          _tracker.track(
+            AnalyticsEvents.wordCollect,
+            params: {
+              AnalyticsParams.word: match.word,
+              AnalyticsParams.articleId: widget.articleId,
+              AnalyticsParams.sourceOffset: sourceOffset,
+              AnalyticsParams.definitionSource: 'mock_dictionary',
+            },
+          ),
+        );
         if (mounted) ref.invalidate(vocabularyProvider);
       },
     );
     _wordOverlay!.show(details.globalPosition);
+  }
+
+  Future<void> _shareArticle(Article article) async {
+    await Clipboard.setData(
+      ClipboardData(
+        text: '${article.title}\n英语阅读学习 · 文章 ${article.id}',
+      ),
+    );
+    unawaited(
+      _tracker.track(
+        AnalyticsEvents.share,
+        params: {
+          AnalyticsParams.articleId: article.id,
+          AnalyticsParams.channel: 'clipboard',
+        },
+      ),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('已复制文章标题与链接')),
+    );
   }
 
   /// isCompleted 首次由 false 变 true 时安排一次庆祝；已进入的已读文章不补播。
@@ -485,6 +576,18 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     }
     if (completed && _lastCompletion == false && !_celebrationScheduled) {
       _celebrationScheduled = true;
+      if (!_finishTracked) {
+        _finishTracked = true;
+        unawaited(
+          _tracker.track(
+            AnalyticsEvents.articleFinish,
+            params: {
+              AnalyticsParams.articleId: widget.articleId,
+              AnalyticsParams.readSeconds: _articleReadSeconds,
+            },
+          ),
+        );
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) setState(() => _celebrationTrigger++);
       });
@@ -528,6 +631,14 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
           onPressed: () => context.go('/articles'),
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('article-share-button'),
+            icon: const Icon(Icons.share_outlined),
+            tooltip: '分享文章',
+            onPressed: detail.article == null
+                ? null
+                : () => unawaited(_shareArticle(detail.article!)),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(child: ProgressRing(progress: _progress)),
@@ -576,10 +687,34 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
         divider: divider,
         onPrevious: detail.previousArticle == null
             ? null
-            : () => context.go('/articles/${detail.previousArticle!.id}'),
+            : () {
+                final previous = detail.previousArticle!;
+                unawaited(
+                  _tracker.track(
+                    AnalyticsEvents.articleOpen,
+                    params: {
+                      AnalyticsParams.articleId: previous.id,
+                      AnalyticsParams.source: 'list',
+                    },
+                  ),
+                );
+                context.go('/articles/${previous.id}');
+              },
         onNext: detail.nextArticle == null
             ? null
-            : () => context.go('/articles/${detail.nextArticle!.id}'),
+            : () {
+                final next = detail.nextArticle!;
+                unawaited(
+                  _tracker.track(
+                    AnalyticsEvents.articleOpen,
+                    params: {
+                      AnalyticsParams.articleId: next.id,
+                      AnalyticsParams.source: 'list',
+                    },
+                  ),
+                );
+                context.go('/articles/${next.id}');
+              },
       ),
         ),
         Positioned(
@@ -597,6 +732,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _wordOverlay?.hide();
     _wordOverlay = null;
     _flushPosition(force: true);
+    _flushPendingReadEvent();
     _stopReadingTimer();
     _positionTimer?.cancel();
     _scrollController.removeListener(_onScroll);

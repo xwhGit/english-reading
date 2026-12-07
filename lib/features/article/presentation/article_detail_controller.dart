@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
 import '../../../data/models/article.dart';
 import '../../../data/models/reading_progress.dart';
 import '../../../data/repositories/repository_providers.dart';
@@ -105,6 +107,15 @@ class ArticleDetailController extends Notifier<ArticleDetailState> {
             ? articles[index + 1]
             : null,
         progress: results[1] as ReadingProgress?,
+      );
+      unawaited(
+        ref.read(analyticsTrackerProvider).track(
+              AnalyticsEvents.offlineHit,
+              params: {
+                AnalyticsParams.source: 'detail',
+                AnalyticsParams.articleId: articleId,
+              },
+            ),
       );
     } catch (error) {
       state = ArticleDetailState(

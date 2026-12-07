@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
 import '../../../core/constants.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_palette.dart';
@@ -122,7 +126,18 @@ class HomePage extends ConsumerWidget {
                   itemBuilder: (context, index) => _RecommendationCard(
                     article: picks[index],
                     index: index,
-                    onTap: () => context.go('/articles/${picks[index].id}'),
+                    onTap: () {
+                      unawaited(
+                        ref.read(analyticsTrackerProvider).track(
+                              AnalyticsEvents.articleOpen,
+                              params: {
+                                AnalyticsParams.articleId: picks[index].id,
+                                AnalyticsParams.source: 'home',
+                              },
+                            ),
+                      );
+                      context.go('/articles/${picks[index].id}');
+                    },
                   ),
                 ),
               ),

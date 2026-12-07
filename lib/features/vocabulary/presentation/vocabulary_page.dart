@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/vocabulary_item.dart';
 import '../../../shared/widgets/signal_button.dart';
@@ -67,9 +71,30 @@ class VocabularyPage extends ConsumerWidget {
                     articleTitle:
                         state.articleTitles[item.articleId] ?? item.articleId,
                     colorScheme: colorScheme,
-                    onTap: () => context.go(
-                      '/articles/${item.articleId}?sourceOffset=${item.sourceOffset}',
-                    ),
+                    onTap: () {
+                      unawaited(
+                        ref.read(analyticsTrackerProvider).track(
+                              AnalyticsEvents.wordJumpSource,
+                              params: {
+                                AnalyticsParams.word: item.word,
+                                AnalyticsParams.articleId: item.articleId,
+                                AnalyticsParams.sourceOffset: item.sourceOffset,
+                              },
+                            ),
+                      );
+                      unawaited(
+                        ref.read(analyticsTrackerProvider).track(
+                              AnalyticsEvents.articleOpen,
+                              params: {
+                                AnalyticsParams.articleId: item.articleId,
+                                AnalyticsParams.source: 'vocabulary',
+                              },
+                            ),
+                      );
+                      context.go(
+                        '/articles/${item.articleId}?sourceOffset=${item.sourceOffset}',
+                      );
+                    },
                     onDelete: () => ref
                         .read(vocabularyProvider.notifier)
                         .remove(item.id),

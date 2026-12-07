@@ -3,7 +3,10 @@ class AppConstants {
 
   // 本地数据库
   static const String databaseName = 'english_reading.db';
-  static const int databaseVersion = 1;
+  static const int databaseVersion = 2;
+
+  // 应用版本（埋点公共参数 app_version）
+  static const String appVersion = '1.0.0';
 
   // 文章分类
   static const List<String> categories = ['科技', '商业', '文化', '日常'];

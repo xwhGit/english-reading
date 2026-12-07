@@ -33,7 +33,13 @@ class AppDatabase {
         }
       },
       onUpgrade: (db, oldVersion, newVersion) async {
-        // 版本迁移脚本按版本顺序追加；首版暂无历史版本。
+        // 版本迁移脚本按版本顺序追加，保证从任意旧版本升级结果一致。
+        if (oldVersion < 2) {
+          await db.execute(
+            'ALTER TABLE event_queue ADD COLUMN next_retry_at TEXT',
+          );
+          await db.execute(DatabaseSchema.indexEventQueueRetry);
+        }
       },
     );
   }

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../analytics/analytics_events.dart';
+import '../../../analytics/analytics_providers.dart';
 import '../../../core/constants.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_palette.dart';
@@ -213,7 +217,18 @@ class _ArticleListBody extends ConsumerWidget {
           article: article,
           index: index,
           isCompleted: completedIds.contains(article.id),
-          onTap: () => context.go('/articles/${article.id}'),
+          onTap: () {
+            unawaited(
+              ref.read(analyticsTrackerProvider).track(
+                    AnalyticsEvents.articleOpen,
+                    params: {
+                      AnalyticsParams.articleId: article.id,
+                      AnalyticsParams.source: 'list',
+                    },
+                  ),
+            );
+            context.go('/articles/${article.id}');
+          },
         );
       },
     );

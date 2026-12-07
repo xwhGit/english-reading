@@ -8,6 +8,7 @@
 - [技术文档](技术文档.md)
 - [评测方案](评测方案-英语阅读学习App.md)
 - [设计规范](design.md)
+- [数据埋点方案](ANALYTICS.md)
 
 ## 技术栈
 
@@ -81,7 +82,7 @@ flutter run -d chrome
 # 静态分析（当前 0 issue）
 flutter analyze
 
-# 运行组件测试（当前 48/48 通过）
+# 运行组件测试（当前 56/56 通过）
 flutter test
 
 # 集成测试（真机 / 模拟器，自动重置登录态和阅读进度）
@@ -96,6 +97,9 @@ flutter test integration_test/article_detail_flow_test.dart
 flutter test integration_test/reading_progress_flow_test.dart
 flutter test integration_test/vocabulary_flow_test.dart
 flutter test integration_test/offline_flow_test.dart
+
+# 埋点专项（事件模型 / 上报退避 / 调试面板 / 分析查询）
+flutter test test/analytics_test.dart
 
 # 离线链路：Android 先开启飞行模式，再跑用例；结束后关闭
 adb -s emulator-5554 shell cmd connectivity airplane-mode enable
@@ -153,9 +157,10 @@ lib/
 │   ├── home/                 # 首页
 │   ├── article/              # 列表与详情
 │   ├── vocabulary/           # 生词本
-│   └── settings/             # 设置
+│   ├── settings/             # 设置
+│   └── debug/                # 埋点调试面板（仅 Debug 构建）
 ├── shared/                   # 通用组件与动效辅助
-└── analytics/                # 埋点事件与队列
+└── analytics/                # 事件模型 / Tracker / 会话 / 上报器 / 分析查询
 
 assets/data/seed_articles.json  # 首次启动种子数据
 test/                           # 测试
@@ -184,17 +189,17 @@ flowchart LR
 
 ### 本地表结构与索引
 
-完整建表 SQL 见 `lib/data/local/schema.dart`，当前数据库版本为 1，`onConfigure` 开启外键约束。
+完整建表 SQL 见 `lib/data/local/schema.dart`，当前数据库版本为 2（v2 为 `event_queue` 增加 `next_retry_at` 支持退避），`onConfigure` 开启外键约束。
 
 | 表 | 主键 | 关键字段 | 说明 |
 |---|---|---|---|
 | `articles` | `id` | `category`, `difficulty`, `content`, `word_count`, `published_at` | 种子文章正文与元数据 |
 | `reading_progress` | `id` | `article_id`(UNIQUE), `scroll_offset`, `progress_percent`, `is_completed`, `total_read_seconds`, `updated_at` | 每篇一条，UPSERT 幂等 |
 | `vocabulary` | `id` | `word`, `definition`, `article_id`, `source_offset`, `created_at` | 生词与原文字符偏移 |
-| `event_queue` | `event_id` | `event_name`, `payload`, `created_at`, `retry_count`, `reported_at` | 埋点预留队列，event_id 去重 |
+| `event_queue` | `event_id` | `event_name`, `payload`, `created_at`, `retry_count`, `reported_at`, `next_retry_at` | 埋点队列，event_id 去重 + 失败退避 |
 | `app_config` | `key` | `value` | Token、主题、字号等 KV |
 
-索引：`idx_articles_category`（分类筛选）、`idx_vocabulary_word`（生词查询）、`idx_event_queue_reported`（待上报扫描）。
+索引：`idx_articles_category`（分类筛选）、`idx_vocabulary_word`（生词查询）、`idx_event_queue_reported`（待上报扫描）、`idx_event_queue_retry`（退避扫描）。
 
 ### 动效清单与参数
 
@@ -226,11 +231,14 @@ flowchart LR
 - `{android,ios}-motion-shared-element-{before,mid,after}.png`、`*-motion-long-press.png`、`*-motion-collect-feedback.png` 为相邻帧序列；
 - `android-live-home.png`、`android-live-drawer.png`、`android-live-settings.png` 为新版首页、侧边栏与设置页实机截图。
 
-### 埋点方案（预留）
+### 埋点方案（已接入）
 
-- 事件模型：`page_view` / `article_open` / `read_duration` / `word_collect` / `article_finish`，公共参数含 `device_id`、`user_id`、`session_id`、`app_version`、`platform`、`ts`；
-- 上报链路：`analytics_service.dart` 以 UUID 生成 `event_id` 写入 `event_queue`，`ConflictAlgorithm.ignore` 去重；上报失败递增 `retry_count`，恢复网络后批量补报；
-- 当前状态：事件模型与队列表已具备，业务埋点调用与批量上报器尚未接入主链路，属于 P1 后续版本。
+- 事件模型：20 个事件（19 个业务事件 + 1 个调试事件）覆盖打开 App、页面浏览、列表曝光、分类/难度切换、刷新、文章打开、本地命中、阅读时长与滚动深度、读完、取词/收藏/删除/跳原文、分享、账号状态；公共参数含 `device_id`、`user_id`、`session_id`、`app_version`、`platform`、`ts`；
+- 上报链路：业务调用 `AnalyticsTracker` 异步写入 `event_queue` → `AnalyticsUploader` 每批 20 条上报 → 成功写 `reported_at`、失败递增 `retry_count` 并写 `next_retry_at` 退避；冷启动与回前台自动补报，`event_id` 去重；
+- 上报器为可替换的 `EventUploader`，默认 `MockEventUploader`（本地 sink + 可注入离线/失败），不产生真实网络请求；
+- 会话切分 30s、阅读时长前台按秒落库每 30s 聚合上报；
+- 调试入口：设置页 →「埋点调试」（Debug 构建）或路由 `/analytics-debug`，可查看队列、切换离线/失败、手动补报并查看近 7 日阅读时长与打开→读完漏斗；
+- 完整事件字典、上报状态机、统计口径、SQL 与示例输出见 [ANALYTICS.md](ANALYTICS.md)。
 
 ## 种子数据
 
@@ -268,7 +276,8 @@ feat(阅读): 增加文章进度恢复能力
 
 ## 已知限制
 
-- 当前为本地单数据源（SQLite + 内置种子），无在线同步：**网络恢复后本地改动上行 N/A**，也没有跨端冲突，因此无需版本号 / LWW / 失败退避 / 冷启动补报；`dio` 仅为后续版本预留，未接入主链路；
+- 当前业务数据为本地单数据源（SQLite + 内置种子），无在线同步：**网络恢复后业务数据上行 N/A**，也没有跨端冲突，因此无需版本号 / LWW；埋点侧另有一套 Mock 上报的退避与冷启动补报，`dio` 仅为后续真实上报预留，未接入主链路；
 - 登录为本地 Mock 校验，非真实鉴权服务；
 - 生词释义来自内置 Mock 词表（`lib/data/dictionary/mock_dictionary.dart`），未命中词表时使用带来源标注的语境释义占位，未接入在线词典；
-- 搜索、AI 能力、数据埋点业务调用与批量上报等后续版本功能尚未实现；庆祝动效已按 `design.md` 自绘实现。
+- 埋点上报器为 Mock（本地 sink，可注入离线/失败），不产生真实网络请求；接后端时替换 `EventUploader` 实现即可；
+- 搜索、AI 能力、多端小程序适配、提醒与后台同步等后续版本功能尚未实现；庆祝动效已按 `design.md` 自绘实现。

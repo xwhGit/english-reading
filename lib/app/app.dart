@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../analytics/analytics_lifecycle.dart';
 import '../core/theme/app_theme.dart';
 import '../data/models/reader_settings.dart';
 import '../features/settings/presentation/reader_settings_controller.dart';
@@ -23,13 +24,15 @@ class EnglishReadingApp extends ConsumerWidget {
     final settings = ref.watch(readerSettingsProvider);
     final isDark = settings.theme == ReaderTheme.dark;
 
-    return MaterialApp.router(
-      title: '英语阅读学习',
-      theme: readerThemeData(settings.theme),
-      darkTheme: AppTheme.dark,
-      themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
-      routerConfig: router,
-      debugShowCheckedModeBanner: false,
+    return AnalyticsLifecycle(
+      child: MaterialApp.router(
+        title: '英语阅读学习',
+        theme: readerThemeData(settings.theme),
+        darkTheme: AppTheme.dark,
+        themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+        routerConfig: router,
+        debugShowCheckedModeBanner: false,
+      ),
     );
   }
 }
