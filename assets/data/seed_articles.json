@@ -1,62 +1,202 @@
 [
   {
     "id": "seed-1",
-    "title": "The Rise of Remote Work",
-    "coverUrl": "",
-    "category": "business",
-    "difficulty": "elementary",
-    "wordCount": 320,
-    "publishedAt": "2026-01-15T08:00:00Z",
-    "content": "Remote work has changed how teams collaborate across the world. Many companies now allow employees to work from anywhere, which improves flexibility and reduces commuting time. However, it also requires clear communication and strong self-discipline to stay productive."
+    "title": "The Loom and the Ladder",
+    "cover_url": "",
+    "category": "tech",
+    "difficulty": "beginner",
+    "word_count": 190,
+    "published_at": "2026-01-06T08:00:00Z",
+    "content": "In a quiet room above a tailor's shop, a young apprentice watched a loom move. The shuttle flew from side to side, and the cloth grew inch by inch. He had never seen a machine that seemed to think ahead. Each thread was small, but the pattern was larger than any one hand could hold.\n\nThe apprentice asked the tailor why the loom needed so many steps. The tailor smiled and said that every great invention is only a ladder made of little questions. First we ask how a thread can cross another. Then we ask how a thousand threads can follow the same idea.\n\nYears later, the apprentice built a small machine of his own. It did not weave cloth. It arranged numbers on paper, yet it used the same patient logic. He remembered the loom whenever the numbers refused to balance. Speed was useful, but order was better.\n\nTechnology often begins this way. It is not a sudden flash in a distant laboratory. It is a worker noticing a repeated motion and wondering whether a machine could carry it. The wonder is ancient. Only the tools are new."
   },
   {
     "id": "seed-2",
-    "title": "Understanding Artificial Intelligence",
-    "coverUrl": "",
+    "title": "A Notebook Called Memory",
+    "cover_url": "",
     "category": "tech",
-    "difficulty": "intermediate",
-    "wordCount": 410,
-    "publishedAt": "2026-01-18T09:30:00Z",
-    "content": "Artificial intelligence is becoming part of everyday life. From recommendation systems to language translation, AI helps people make decisions faster. Understanding its strengths and limits allows us to use it as a useful tool rather than a mystery."
+    "difficulty": "elementary",
+    "word_count": 200,
+    "published_at": "2026-01-08T09:10:00Z",
+    "content": "Before memory became a word in a computer manual, it was an object on a desk. A clerk kept a notebook beside the ledger. When a customer returned, the clerk turned a page and found the old order waiting there. The notebook did not reason. It simply refused to forget.\n\nModern machines keep notebooks too, though their pages are made of electricity. They store the shape of a photograph, the sound of a voice, and the path you took through a city. We call this memory because it performs the same humble service. It returns something after we have looked away.\n\nThere is a difference, however. A human remembers with feeling. The smell of rain can bring back a whole afternoon. A machine remembers with address. It knows where a fact was placed and how quickly it can be found. Neither kind is complete without the other.\n\nThe best tools respect both forms. They keep our notes safe, but they leave room for judgment. They remind us of a number without telling us what the number means. In that quiet partnership, memory becomes more than storage. It becomes a bridge between what happened and what we decide to do next."
   },
   {
     "id": "seed-3",
-    "title": "A Walk Through the Old Town",
-    "coverUrl": "",
-    "category": "culture",
-    "difficulty": "beginner",
-    "wordCount": 260,
-    "publishedAt": "2026-01-20T11:00:00Z",
-    "content": "The old town is full of narrow streets and small shops. Visitors can enjoy local food, listen to street music, and learn about the history of the city. Every corner has a story waiting to be discovered."
+    "title": "The Invisible River",
+    "cover_url": "",
+    "category": "tech",
+    "difficulty": "intermediate",
+    "word_count": 213,
+    "published_at": "2026-01-10T10:30:00Z",
+    "content": "Every morning, a message leaves one side of the world and arrives on the other before a cup of tea has cooled. It travels through cables under oceans, through towers on hills, and through boxes in rooms no traveler has visited. To the person sending it, the journey is invisible.\n\nEngineers call this network a system of packets. A letter is broken into small pieces, each carrying an address. The pieces may take different roads. They may wait in different queues. At the far end, they are assembled again as if they had never been apart. It is a trick of order rather than magic.\n\nThe river metaphor is useful because networks move constantly. They widen when many people speak and narrow when the day is quiet. They also carry mud. False news, duplicated requests, and broken signals flow alongside useful work. Good design does not pretend the mud is absent. It builds filters and checks at the banks.\n\nFor the rest of us, the invisible river changes the scale of ordinary life. A small shop can take orders from a distant town. A student can hear a lecture from a crowded library. The technology is not the message itself. It is the patient agreement that a message, once sent, will arrive whole."
   },
   {
     "id": "seed-4",
-    "title": "Small Habits, Big Changes",
-    "coverUrl": "",
-    "category": "daily",
-    "difficulty": "beginner",
-    "wordCount": 290,
-    "publishedAt": "2026-01-22T07:45:00Z",
-    "content": "Building a new habit does not require dramatic changes. Reading ten pages a day or writing a short note each evening can create lasting results over time. The key is consistency rather than intensity."
+    "title": "Weather Behind Glass",
+    "cover_url": "",
+    "category": "tech",
+    "difficulty": "advanced",
+    "word_count": 222,
+    "published_at": "2026-01-12T11:45:00Z",
+    "content": "A weather forecast is a prediction made in public and forgiven quickly. Behind the clean map and the familiar symbols stands a machine that divides the sky into boxes. Each box holds numbers for pressure, heat, water, and wind. The machine asks how those numbers will change if every neighboring box changes too.\n\nNo single observation is enough. A thermometer on a street corner describes that corner only. A satellite above the ocean sees a broad pattern but misses the street. Models join these views by guessing the spaces between them. The guess is disciplined by physics, yet it remains a guess, and honest forecasters say so.\n\nUncertainty is not a weakness of the method. It is a property of the atmosphere. Tiny differences today can grow into large differences tomorrow, a fact that gave meteorology its most famous warning. A forecast for the next hour can be precise. A forecast for next month is a statement about tendency, not appointment.\n\nThe value of such technology lies in preparation. Farmers, pilots, and city planners do not need certainty before they act. They need a clear account of risk. When a model says that heavy rain is likely, a bridge can be inspected and a field can be drained. The sky cannot be commanded, but our response to it can be made wiser."
   },
   {
     "id": "seed-5",
-    "title": "The Future of Green Energy",
-    "coverUrl": "",
+    "title": "The Quiet Machine",
+    "cover_url": "",
     "category": "tech",
-    "difficulty": "advanced",
-    "wordCount": 480,
-    "publishedAt": "2026-01-25T10:15:00Z",
-    "content": "Renewable energy sources such as solar and wind power are growing rapidly. Engineers are improving storage technologies to make these sources more reliable. The transition to green energy requires both innovation and careful planning."
+    "difficulty": "intermediate",
+    "word_count": 211,
+    "published_at": "2026-01-14T13:00:00Z",
+    "content": "In the old workshop, the most praised tool was the one a craftsman could forget. It held the wood steady, cut a clean line, and made no demand for attention. When the tool worked well, the maker thought about the chair, not the blade. This is a standard that modern automation still struggles to meet.\n\nA quiet machine does not mean a silent one. It means a machine that stays within its role. It repeats the measured motion and leaves judgment to the person who understands the material. When it fails, it fails visibly, so no one mistakes its output for a decision. The best interface is often a narrow one.\n\nThere is a temptation to make every device clever. A kettle that writes a diary, a lamp that asks for updates, a chair that reports posture: each addition promises convenience and spends attention. The account is rarely balanced. What we gain in automation we may pay for in interruption.\n\nThe lesson from the workshop is modest but durable. Let the machine carry what is heavy and repetitive. Let the human carry what is unusual and meaningful. When that division is respected, technology becomes almost invisible. Like a well-made plane, it helps the work appear without demanding that we admire it."
   },
   {
     "id": "seed-6",
-    "title": "Learning a Language Through Stories",
-    "coverUrl": "",
+    "title": "The Ledger on the Table",
+    "cover_url": "",
+    "category": "business",
+    "difficulty": "elementary",
+    "word_count": 200,
+    "published_at": "2026-01-16T07:50:00Z",
+    "content": "The shopkeeper kept two books. One recorded what came in, and the other recorded what went out. At the end of each day she placed them side by side and drew a single line beneath their differences. That line was not merely arithmetic. It was the story of her labor in a form she could check.\n\nBusiness begins with this act of noticing. A sale is pleasant, but a remembered sale is useful. It tells the baker how much flour to order and the tailor which cloth to keep. Without the ledger, success is only a feeling. With it, success becomes a pattern that can be repeated.\n\nThe shopkeeper also learned to separate urgent matters from important ones. A missing coin was urgent. A slow decline in morning customers was important. She gave the first five minutes and the second a quiet hour on Sunday. Both entries eventually met in the same book.\n\nModern companies use faster tools, yet the principle has not changed. Money, time, and attention all need a place where they can be seen clearly. A ledger does not make a business honest by itself. It makes honesty possible, because it gives every decision a visible consequence."
+  },
+  {
+    "id": "seed-7",
+    "title": "A Market of Neighbors",
+    "cover_url": "",
+    "category": "business",
+    "difficulty": "intermediate",
+    "word_count": 202,
+    "published_at": "2026-01-18T08:40:00Z",
+    "content": "The market opened before sunrise, when the street still held the cool of night. Sellers arranged apples in careful rows and folded cloth into squares. Nobody shouted prices at first. Regular customers walked slowly, touched the goods, and asked about families. Trade began as conversation and ended as exchange.\n\nIn such a market, reputation was a form of capital. A seller who watered the vegetables could gain a coin today and lose a customer for years. A buyer who paid promptly could borrow trust when money was short. These rules were rarely written down. They were taught by observation, which made them feel like custom rather than commerce.\n\nDistance changes this balance. When buyers and sellers never meet again, reputation must travel in other forms. Marks, guarantees, and reviews carry the memory that the market once held in faces. Each substitute is useful, and each is weaker than a relationship tested over seasons.\n\nThe most durable businesses try to recover something of the old street. They answer complaints quickly, keep promises small, and treat repeated contact as an asset. Profit is still necessary. But in a market of neighbors, profit is the result of trust maintained, not the excuse for spending it."
+  },
+  {
+    "id": "seed-8",
+    "title": "The Price of Patience",
+    "cover_url": "",
+    "category": "business",
+    "difficulty": "advanced",
+    "word_count": 222,
+    "published_at": "2026-01-20T09:55:00Z",
+    "content": "A young merchant once complained that his investments moved too slowly. He bought shares in the morning and studied them by noon. When the price did not rise, he sold and bought something else. After a year of motion, he discovered that he had been very busy and very poor.\n\nHis mistake was not ignorance of numbers. It was confusion about time. Prices respond to news, mood, and chance, while businesses change through years of work. A company that improves a product quietly may be overlooked for months. A rumor may lift a weak company for days. The impatient observer sees the rumor and misses the work.\n\nPatience is often described as waiting. In business it is better described as choosing what deserves to be waited for. The patient investor asks whether a firm can serve customers well when attention fades. If the answer is clear, temporary noise becomes less persuasive. If the answer is unclear, no amount of watching will make it clear.\n\nThis discipline applies beyond money. Careers, skills, and partnerships also grow on a schedule that does not match the clock of excitement. The difficult part is not doing nothing. It is continuing to do the small useful things while the result remains invisible. In the long account, patience is not passive. It is compound effort protected from distraction."
+  },
+  {
+    "id": "seed-9",
+    "title": "The Seven-Day Shelf",
+    "cover_url": "",
+    "category": "business",
+    "difficulty": "beginner",
+    "word_count": 201,
+    "published_at": "2026-01-22T10:20:00Z",
+    "content": "A small bakery kept one shelf for yesterday's bread. Every morning the baker placed loaves there, and every evening he marked what remained. The shelf taught him more than a long report could. He learned which days were busy and which loaves were too large.\n\nThe rule was simple. Bread baked today belonged on the front table. Bread from yesterday went to the seven-day shelf, where it was sold at a lower price. Nothing was hidden. Customers could choose, and the baker could plan. Waste did not disappear, but it became visible enough to reduce.\n\nA friend suggested printing bright signs to sell more bread each afternoon. The baker tried it for a week. Sales rose briefly, then settled back. The real answer was quieter: bake fewer loaves on slow days and add a small batch late in the morning. The shelf had been trying to tell him this.\n\nEvery business has a shelf that reveals its habits. It may be unsold stock, unanswered letters, or hours spent fixing the same error. Looking at it daily is not glamorous. Yet the habit turns mistakes into information. The baker eventually removed the shelf, because there was little left to place on it."
+  },
+  {
+    "id": "seed-10",
+    "title": "A Letter to the Partners",
+    "cover_url": "",
+    "category": "business",
+    "difficulty": "elementary",
+    "word_count": 189,
+    "published_at": "2026-01-24T12:15:00Z",
+    "content": "Dear partners,\n\nThe year has been uneven, but it has not been unclear. Our morning routes are fuller, our evening routes are lighter, and the difference has taught us to arrange work closer to the hours when customers need it. We have changed the schedule without changing the promise.\n\nWe also learned that a fast answer is not always a good answer. Two orders were delayed because we accepted them before checking the store. We have corrected the mistake and added a short confirmation step. It takes a minute and saves a day.\n\nThe coming season will bring more demand and the same number of hands. We will add one delivery route rather than ask everyone to hurry. Hurry has its place in emergencies, not in ordinary service. We have also asked each team to keep a short note of what slowed them down. A note written on the day of the delay is worth more than a memory revived in a meeting.\n\nThank you for the care you bring to small details. A business is often judged by the one thing that almost went wrong.\n\nYours,\nThe workshop"
+  },
+  {
+    "id": "seed-11",
+    "title": "The Lantern in the Window",
+    "cover_url": "",
+    "category": "culture",
+    "difficulty": "beginner",
+    "word_count": 200,
+    "published_at": "2026-01-26T14:00:00Z",
+    "content": "On the last night of the old festival, every house placed a lantern in the window. The streets were not bright, but they were never dark. A child walking home could follow the small squares of light from one corner to the next.\n\nThe lanterns were made of paper and bamboo. Children painted them with leaves, fish, and crooked stars. No prize was given for the best design. The families only cared that each lantern could hold a flame safely through the wind. Beauty and usefulness were tied together without discussion.\n\nOlder residents said the custom began as a way to welcome travelers who arrived after sunset. It later became a way to remember people who could not return. The same light could mean welcome and remembrance at once. Such double meanings are common in festivals. They allow a community to say several true things without choosing between them.\n\nWhen the hour grew late, the lanterns were carried to the river and set free. Some sank quickly. Others drifted beyond the bridge. No one retrieved them. The point was not to keep the paper. It was to make a private wish visible for one short evening, then let it travel."
+  },
+  {
+    "id": "seed-12",
+    "title": "Aesop at the Well",
+    "cover_url": "",
     "category": "culture",
     "difficulty": "intermediate",
-    "wordCount": 350,
-    "publishedAt": "2026-01-28T13:20:00Z",
-    "content": "Stories provide context that makes new words easier to remember. Instead of memorizing isolated vocabulary, learners encounter words naturally within a narrative. This approach improves both comprehension and long-term retention."
+    "word_count": 204,
+    "published_at": "2026-01-28T15:10:00Z",
+    "content": "A fox once passed a well at noon and saw a crow holding a piece of cheese. The crow had flown a long way and intended to eat in peace. The fox stopped below the branch and praised her feathers, her voice, and her good fortune.\n\nThe crow knew that flattery often has a hook. She held the cheese tighter and said nothing. The fox tried again, speaking of songs that could move the clouds. At last the crow could not resist. She opened her beak to sing, the cheese fell, and the fox carried it away.\n\nA traveler who watched the scene laughed, then grew thoughtful. He had expected a lesson about vanity, and he found one. But he also noticed that the fox had been patient. It had studied what the crow loved and waited for the exact moment when pride would overcome caution.\n\nFables survive because they are small enough to remember and flexible enough to argue with. This one warns the singer, but it also warns the listener about clever praise. The well remains in the story long after the cheese is gone. Each generation looks into it and sees a different face, yet the water is still the same."
+  },
+  {
+    "id": "seed-13",
+    "title": "The Library of Rain",
+    "cover_url": "",
+    "category": "culture",
+    "difficulty": "advanced",
+    "word_count": 226,
+    "published_at": "2026-01-30T16:25:00Z",
+    "content": "The town library was built beside a channel that carried rain from the hills. In wet years, the lower shelves smelled of damp paper and the librarians moved the oldest books upstairs. Children thought the building made the weather. They were only half wrong. The place had learned to organize itself around water.\n\nA library is often described as a storehouse of facts. That description is too tidy. It is also a record of what a community once considered worth keeping. Cookbooks sit beside ship logs. Letters from soldiers rest near manuals for repair. The collection does not argue; it waits for a reader to notice the neighborhood among the categories.\n\nRain changed the way people used the room. On dry afternoons, readers came for news and left with practical answers. On stormy days, they stayed longer and read aloud. The librarians stopped treating silence as the only proper atmosphere. They learned that a shared voice can be a form of attention, not a disturbance.\n\nWhen the channel was finally covered, the smell faded. Some readers missed it. They said the books had felt more alive when everyone knew the water was near. Perhaps culture works like that. It is not preserved by removing every inconvenience. It survives when a place allows its history to be felt, even in the sound of rain against a window."
+  },
+  {
+    "id": "seed-14",
+    "title": "Two Coins for a Story",
+    "cover_url": "",
+    "category": "culture",
+    "difficulty": "elementary",
+    "word_count": 198,
+    "published_at": "2026-02-01T09:00:00Z",
+    "content": "In the square stood an old man who told stories for two coins. Children gathered close, while adults pretended not to listen. Each story began with the same sentence and ended before anyone could ask for the rest.\n\nOne afternoon a boy paid four coins and asked for two endings. The old man shook his head. A story, he said, is like a loaf. You can buy another loaf, but you cannot eat the first one twice. The boy thought about this and asked for a different tale instead.\n\nThe old man's stories were familiar. They involved a clever bird, a lost shoe, and a bridge that appeared only at midnight. Yet each telling changed slightly. A detail added in winter would remain for years. In this way, the stories belonged both to the teller and to everyone who had heard them.\n\nWhen the old man stopped coming, the children tried to continue the tales. Their versions were shorter and stranger. The town missed him, but it did not lose the stories. A tradition is not kept by one perfect memory. It is kept by many imperfect ones, passed along whenever someone asks to hear the beginning again."
+  },
+  {
+    "id": "seed-15",
+    "title": "The Bridge of Names",
+    "cover_url": "",
+    "category": "culture",
+    "difficulty": "intermediate",
+    "word_count": 213,
+    "published_at": "2026-02-03T11:30:00Z",
+    "content": "The bridge had no official name. Older people called it after a family that no longer lived nearby. Newer residents called it after the market at its western end. On maps it appeared simply as a thin line, which suggested that a bridge could be understood without knowing what people said on it.\n\nEvery culture leaves such gaps. A building, a song, or a holiday carries names that never agree completely. The disagreement is not confusion. It is evidence that the thing has been used by different lives. A name is a small handle, and many hands teach it a different grip.\n\nThe city once tried to settle the matter with a sign. The sign was installed, photographed, and ignored. Within a year, children had scratched a third name beneath it. The third name honored a dog that waited at the bridge each afternoon. Official memory had met local memory and lost quietly.\n\nPerhaps the best way to preserve a place is to keep its arguments. A single clean label is convenient for visitors, but a crowded set of names tells the truth about belonging. When we say a bridge by the old family name, we remember one history. When we use the market name, we remember another. Both are ways of crossing."
+  },
+  {
+    "id": "seed-16",
+    "title": "Morning Bread",
+    "cover_url": "",
+    "category": "daily",
+    "difficulty": "beginner",
+    "word_count": 186,
+    "published_at": "2026-02-05T07:15:00Z",
+    "content": "The smell of bread reached the kitchen before the kettle boiled. I opened the window and listened for the delivery cart. It came at the same hour each morning, with a small delay on rainy days.\n\nBreakfast was simple: bread, butter, and an apple cut into quarters. I ate slowly because the day had not yet asked anything of me. Outside, the street began its ordinary work. A shopkeeper lifted a shutter. A cyclist rang a bell twice. A dog crossed the road as if it owned the morning.\n\nThere was nothing remarkable in the scene. That was why I liked it. Later, when the hours became crowded, I could return to those ten minutes and feel the edge of the day soften. A routine is not a cage when it is chosen. It is a place to stand before moving.\n\nI finished the last piece of bread and wiped the table. The kettle clicked off. The room was still warm, and the window remained open. Before closing it, I took one more look at the street, already busier than it had been a moment before."
+  },
+  {
+    "id": "seed-17",
+    "title": "The Garden After Rain",
+    "cover_url": "",
+    "category": "daily",
+    "difficulty": "elementary",
+    "word_count": 181,
+    "published_at": "2026-02-07T08:05:00Z",
+    "content": "After the rain, the garden looked larger. The paths had darkened, the leaves hung low, and every stone seemed to have been placed again during the night. I stepped outside with old shoes and spent twenty minutes doing very little.\n\nThe beans had climbed higher than I expected. One vine had escaped its pole and wandered toward the fence. I guided it back, though I knew it might wander again. A gardener gives direction more often than control. The plant does the ambitious part.\n\nWorms lay on the path where water had brought them up. I moved two of them back into the soil and tried not to think about the ones I missed. The smell of wet earth made the work feel older than the house. Someone had dug this ground long before me and learned the same small lessons.\n\nBy the time the sun appeared, my sleeves were damp. Nothing in the garden was finished. That is what makes it restful. There is always another leaf to turn, but never a demand to solve the whole place at once."
+  },
+  {
+    "id": "seed-18",
+    "title": "A Walk to the Station",
+    "cover_url": "",
+    "category": "daily",
+    "difficulty": "intermediate",
+    "word_count": 195,
+    "published_at": "2026-02-09T08:35:00Z",
+    "content": "The station was twenty minutes away on foot. I usually walked it without noticing the distance, because the route had become a series of small checks. The blue door on the corner, the bakery window, the striped post, the tree that leaned over the pavement. Each mark told me where I was.\n\nOne morning I tried a different street. It was longer by five minutes and fuller of surprises. A row of gardens opened behind a low wall. A man practiced a trumpet in a room above a garage. I arrived late and slightly pleased with myself, as if I had discovered a private extension of the city.\n\nRoutine gives us speed, but it also narrows the eye. We see what confirms the map we already carry. A changed route forces attention back to the surface of things. Colors become brighter. Sounds separate. The ordinary street returns as something worth looking at.\n\nAfter that, I kept both routes. On difficult days I took the familiar one and arrived without spending decisions. On lighter days I wandered. The walk to the station had not become shorter, but it had become a choice instead of a habit."
+  },
+  {
+    "id": "seed-19",
+    "title": "The Hour Before Sleep",
+    "cover_url": "",
+    "category": "daily",
+    "difficulty": "advanced",
+    "word_count": 203,
+    "published_at": "2026-02-11T22:10:00Z",
+    "content": "The hour before sleep is often treated as a delay. We fill it with screens, lingering conversations, and plans for the next morning. Yet it may be the only part of the day that belongs entirely to reflection. The work is done, the calls are answered, and nothing urgent can be improved by staying awake.\n\nI used to spend that hour rehearsing arguments. A careless word from noon would return with better replies, all spoken to an empty room. The rehearsal felt useful because it was active. In fact it kept the small injury alive long after it had stopped mattering.\n\nA more generous habit is to review the day without defending it. What went well? What was merely awkward? What can be repaired tomorrow with a sentence? Most events shrink when written down plainly. The mind, which exaggerates in the dark, becomes reasonable when asked for a short account.\n\nSleep does not require a clean conscience. It requires that we stop pretending the day was perfect and stop punishing it for being ordinary. When I close the notebook, the room is quieter. The unanswered messages will wait. The light goes out, and the last thought is not a victory but a permission."
+  },
+  {
+    "id": "seed-20",
+    "title": "A Small Repair",
+    "cover_url": "",
+    "category": "daily",
+    "difficulty": "elementary",
+    "word_count": 207,
+    "published_at": "2026-02-13T18:20:00Z",
+    "content": "The kettle handle came loose on a Tuesday. I could have bought a new kettle that evening. Instead I found a screwdriver, turned the kettle upside down, and searched for the small metal piece that had worked itself free.\n\nThe repair took twelve minutes. Two minutes were spent looking for the screw, four in fitting it, and six in admitting that I had put it in backward. When the handle finally held, I filled the kettle and boiled water just to hear the ordinary sound of it.\n\nThere is a particular satisfaction in fixing something small. The object does not become beautiful. It simply returns to its job. The world gains one less item in a drawer and one more reason to pause before replacing what can be understood.\n\nI placed the screwdriver back in the box, where it had been buried under a tape measure and two dead batteries. The box itself had stuck since summer, so I promised myself a few minutes with it on Saturday. A small repair often reveals the next one, but there is no hurry. The kettle is quiet, the handle is firm, and the morning tea tastes exactly as it should. Perhaps tomorrow I will repair the drawer as well."
   }
 ]

@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/app_motion.dart';
+import '../../core/theme/app_palette.dart';
+
 /// 阅读进度环，progress 取值 0.0 ~ 1.0。
-class ProgressRing extends StatelessWidget {
+/// 使用有限时长从当前显示值插值到新值，pumpAndSettle 可收敛。
+class ProgressRing extends StatefulWidget {
   const ProgressRing({
     super.key,
     required this.progress,
@@ -14,16 +18,62 @@ class ProgressRing extends StatelessWidget {
   final double strokeWidth;
 
   @override
+  State<ProgressRing> createState() => _ProgressRingState();
+}
+
+class _ProgressRingState extends State<ProgressRing>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late Animation<double> _animation;
+  late final CurvedAnimation _curve;
+  double _displayed = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: AppMotion.component,
+    );
+    _curve = CurvedAnimation(parent: _controller, curve: AppMotion.standard);
+    _animation = Tween<double>(begin: 0, end: _target).animate(_curve);
+    _controller.addListener(_updateDisplayed);
+    _controller.forward();
+  }
+
+  double get _target => widget.progress.clamp(0.0, 1.0).toDouble();
+
+  void _updateDisplayed() {
+    if (!mounted) return;
+    setState(() => _displayed = _animation.value);
+  }
+
+  @override
+  void didUpdateWidget(covariant ProgressRing oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.progress == widget.progress) return;
+    _animation = Tween<double>(begin: _displayed, end: _target).animate(_curve);
+    _controller.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_updateDisplayed);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
+    final muted = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.14);
     return SizedBox(
-      width: size,
-      height: size,
+      width: widget.size,
+      height: widget.size,
       child: CircularProgressIndicator(
-        value: progress.clamp(0.0, 1.0),
-        strokeWidth: strokeWidth,
-        backgroundColor: color.withValues(alpha: 0.18),
-        color: color,
+        value: _displayed.clamp(0.0, 1.0),
+        strokeWidth: widget.strokeWidth,
+        backgroundColor: muted,
+        color: AppPalette.signal,
       ),
     );
   }

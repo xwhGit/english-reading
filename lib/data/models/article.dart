@@ -24,11 +24,12 @@ class Article {
     required this.publishedAt,
   });
 
+  /// 同时兼容 assets 中的 camelCase 字段与 SQLite 的 snake_case 列。
   factory Article.fromJson(Map<String, dynamic> json) {
     return Article(
       id: json['id'] as String,
       title: json['title'] as String,
-      coverUrl: json['coverUrl'] as String? ?? '',
+      coverUrl: (json['cover_url'] ?? json['coverUrl']) as String? ?? '',
       category: ArticleCategory.values.firstWhere(
         (e) => e.name == json['category'],
         orElse: () => ArticleCategory.daily,
@@ -38,19 +39,22 @@ class Article {
         orElse: () => ArticleDifficulty.beginner,
       ),
       content: json['content'] as String? ?? '',
-      wordCount: json['wordCount'] as int? ?? 0,
-      publishedAt: DateTime.parse(json['publishedAt'] as String),
+      wordCount: (json['word_count'] ?? json['wordCount']) as int? ?? 0,
+      publishedAt: DateTime.parse(
+        (json['published_at'] ?? json['publishedAt']) as String,
+      ),
     );
   }
 
+  /// 落库字段与 DatabaseSchema.createArticles 保持一致。
   Map<String, dynamic> toJson() => {
         'id': id,
         'title': title,
-        'coverUrl': coverUrl,
+        'cover_url': coverUrl,
         'category': category.name,
         'difficulty': difficulty.name,
         'content': content,
-        'wordCount': wordCount,
-        'publishedAt': publishedAt.toIso8601String(),
+        'word_count': wordCount,
+        'published_at': publishedAt.toIso8601String(),
       };
 }

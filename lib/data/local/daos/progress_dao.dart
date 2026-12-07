@@ -38,4 +38,15 @@ class ProgressDao {
     );
     return rows.map(ReadingProgress.fromJson).toList();
   }
+
+  /// 列表完成态标识所需的最小查询，避免读取完整进度模型。
+  Future<Set<String>> completedIds() async {
+    final db = await _db.database;
+    final rows = await db.query(
+      'reading_progress',
+      columns: ['article_id'],
+      where: 'is_completed = 1',
+    );
+    return rows.map((row) => row['article_id'] as String).toSet();
+  }
 }

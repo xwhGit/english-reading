@@ -48,4 +48,19 @@ class ArticleDao {
     }
     await batch.commit(noResult: true);
   }
+
+  /// 原地更新已存在的种子文章，避免 DELETE + INSERT 触发 reading_progress 外键约束。
+  Future<void> updateAll(List<Article> articles) async {
+    final db = await _db.database;
+    final batch = db.batch();
+    for (final article in articles) {
+      batch.update(
+        'articles',
+        article.toJson(),
+        where: 'id = ?',
+        whereArgs: [article.id],
+      );
+    }
+    await batch.commit(noResult: true);
+  }
 }
