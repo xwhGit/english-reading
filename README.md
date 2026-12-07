@@ -1,5 +1,7 @@
 # 英语阅读学习 App
 
+[![CI](https://github.com/xwhGit/english-reading/actions/workflows/ci.yml/badge.svg)](https://github.com/xwhGit/english-reading/actions/workflows/ci.yml)
+
 一款离线优先的英语阅读学习应用，支持文章分类浏览、沉浸式阅读、阅读进度恢复、生词收藏与数据埋点。基于 Flutter 构建，可在 iOS / Android / Web 运行。
 
 ## 相关文档
@@ -127,6 +129,21 @@ devtools
 - **本地数据库**：`flutter run` 后使用 DevTools 或设备文件管理器定位应用沙盒中的 `english_reading.db`；
 - **埋点调试**：事件落库在 `event_queue` 表，可查询待上报记录（`reported_at IS NULL`）；
 - **离线验证**：Android 用 `adb -s emulator-5554 shell cmd connectivity airplane-mode enable/disable` 切换飞行模式；iOS 模拟器无 CLI 飞行模式，`integration_test/offline_flow_test.dart` 在用例入口注入 `HttpOverrides` 拒绝所有 `dart:io` HTTP 请求（生产代码无 `dio`/`http` 调用）。用例覆盖「冷启动种子缓存 → 列表筛选 → 详情正文 → 主题/字号 → 取词收藏 → 进度落库 → 幂等写入 → 重建恢复」，截图通过 `SCREENSHOT_B64` 回传解码到 `temp/screenshots/`。
+
+### CI
+
+`.github/workflows/ci.yml` 在 `main` 分支推送或 PR 时触发，固定 Flutter 3.50.1：
+
+- **quality**：`flutter pub get` → `flutter analyze` → `flutter test`（56 项组件测试）；
+- **build-android**：依赖 quality 通过后 `flutter build apk --release`，并把 APK 作为 Artifact 上传；
+- 集成测试依赖真机/模拟器帧率与飞行模式，仍按上文在本地双端手动执行，不纳入 CI。
+
+本地复现 CI 两条命令：
+
+```bash
+flutter analyze && flutter test
+flutter build apk --release
+```
 
 ## 构建发布包
 
