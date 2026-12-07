@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/reader_settings.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -30,22 +32,57 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
         children: [
-          _ProfileCard(username: user?.username ?? ''),
+          _ProfileCard(username: user?.username ?? '')
+              .animate()
+              .fadeIn(duration: AppMotion.entrance)
+              .slideY(
+                begin: 0.02,
+                end: 0,
+                duration: AppMotion.entrance,
+                curve: AppMotion.standard,
+              ),
           const Padding(
             padding: EdgeInsets.fromLTRB(0, 30, 0, 0),
             child: _SectionTitle(eyebrow: 'READING', title: '阅读偏好'),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppMotion.entrance, delay: 60.ms)
+              .slideY(
+                begin: 0.02,
+                end: 0,
+                duration: AppMotion.entrance,
+                delay: 60.ms,
+                curve: AppMotion.standard,
+              ),
           const SizedBox(height: 14),
           _PreferenceCard(
             settings: settings,
             onThemeChanged: (theme) => notifier.setTheme(theme),
             onFontSizeChanged: (value) => notifier.setFontSize(value),
             onLineHeightChanged: (value) => notifier.setLineHeight(value),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppMotion.entrance, delay: 120.ms)
+              .slideY(
+                begin: 0.02,
+                end: 0,
+                duration: AppMotion.entrance,
+                delay: 120.ms,
+                curve: AppMotion.standard,
+              ),
           const Padding(
             padding: EdgeInsets.fromLTRB(0, 30, 0, 0),
             child: _SectionTitle(eyebrow: 'ACCOUNT', title: '账户与数据'),
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppMotion.entrance, delay: 180.ms)
+              .slideY(
+                begin: 0.02,
+                end: 0,
+                duration: AppMotion.entrance,
+                delay: 180.ms,
+                curve: AppMotion.standard,
+              ),
           const SizedBox(height: 14),
           _AccountCard(
             onHome: () => context.go('/home'),
@@ -53,7 +90,16 @@ class SettingsPage extends ConsumerWidget {
             onAnalyticsDebug: kDebugMode
                 ? () => context.go('/analytics-debug')
                 : null,
-          ),
+          )
+              .animate()
+              .fadeIn(duration: AppMotion.entrance, delay: 240.ms)
+              .slideY(
+                begin: 0.02,
+                end: 0,
+                duration: AppMotion.entrance,
+                delay: 240.ms,
+                curve: AppMotion.standard,
+              ),
         ],
       ),
     );

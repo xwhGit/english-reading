@@ -10,6 +10,7 @@ import 'package:english_reading/data/repositories/reading_progress_repository.da
 import 'package:english_reading/data/repositories/vocabulary_repository.dart';
 import 'package:english_reading/features/article/presentation/article_detail_page.dart';
 import 'package:english_reading/features/article/presentation/article_paragraphs.dart';
+import 'package:english_reading/features/article/presentation/article_rich_text.dart';
 import 'package:english_reading/features/article/presentation/word_pick_overlay.dart';
 import 'package:english_reading/features/vocabulary/presentation/vocabulary_page.dart';
 
@@ -42,6 +43,27 @@ void defineVocabularyFlowTests() {
 
     final paragraphs = splitArticleParagraphs(article.content);
     expect(paragraphs.length, greaterThan(1));
+
+    // 单击有内置释义的词只展示解释，不写入生词表。
+    final dictionaryWords = dictionaryWordsForArticle(article.content);
+    final firstParagraph = paragraphs.first;
+    final firstFinder = find.text(firstParagraph.text).first;
+    var tappedDefinitionWord = false;
+    for (final candidate in dictionaryWords) {
+      final index = firstParagraph.text.toLowerCase().indexOf(candidate);
+      if (index < 0) continue;
+      final tapWord = wordMatchAt(firstParagraph.text, index)!.word;
+      await tester.tapAt(centerOfWord(tester, firstFinder, tapWord));
+      await tester.pumpAndSettle();
+      expect(find.byKey(ValueKey('word-pick-$tapWord')), findsOneWidget);
+      await capturePlatform(binding, tester, 'word-single-tap');
+      await tester.tapAt(const Offset(2, 2));
+      await tester.pumpAndSettle();
+      tappedDefinitionWord = true;
+      break;
+    }
+    expect(tappedDefinitionWord, isTrue);
+
     final lastParagraph = paragraphs.last;
     final bottomList = _detailList(tester);
     bottomList.controller!.jumpTo(bottomList.controller!.position.maxScrollExtent);
@@ -135,6 +157,10 @@ void defineVocabularyFlowTests() {
     expect(targetRect.bottom, greaterThan(viewportRect.top));
     final afterJump = await ReadingProgressRepository().find(article.id);
     expect(afterJump!.scrollOffset, lessThan(40));
+    await tester.pumpAndSettle();
+    final activeSpan = _wordSpan(tester, paragraphFinder, word);
+    expect(activeSpan.style?.fontWeight, FontWeight.w700);
+    expect(activeSpan.style?.background, isNotNull);
     await capturePlatform(binding, tester, 'vocab-jump');
 
     GoRouter.of(tester.element(find.byType(ArticleDetailPage)))
@@ -150,6 +176,21 @@ void defineVocabularyFlowTests() {
     expect(find.byKey(const ValueKey('vocabulary-empty')), findsOneWidget);
     await capturePlatform(binding, tester, 'vocab-deleted');
   });
+}
+
+Iterable<TextSpan> _spans(InlineSpan span) sync* {
+  if (span is! TextSpan) return;
+  yield span;
+  for (final child in span.children ?? const <InlineSpan>[]) {
+    yield* _spans(child);
+  }
+}
+
+TextSpan _wordSpan(WidgetTester tester, Finder paragraphFinder, String word) {
+  final rich = tester.widget<RichText>(
+    find.descendant(of: paragraphFinder, matching: find.byType(RichText)),
+  );
+  return _spans(rich.text).firstWhere((span) => span.text == word);
 }
 
 Future<void> _goToVocabularyFromHome(WidgetTester tester) async {

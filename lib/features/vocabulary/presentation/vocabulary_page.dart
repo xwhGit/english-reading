@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../analytics/analytics_events.dart';
 import '../../../analytics/analytics_providers.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../data/models/vocabulary_item.dart';
 import '../../../shared/widgets/signal_button.dart';
@@ -98,7 +100,16 @@ class VocabularyPage extends ConsumerWidget {
                     onDelete: () => ref
                         .read(vocabularyProvider.notifier)
                         .remove(item.id),
-                  );
+                  ).animate().fadeIn(
+                        duration: AppMotion.entrance,
+                        delay: (index * 60).ms,
+                      ).slideY(
+                        begin: 0.02,
+                        end: 0,
+                        duration: AppMotion.entrance,
+                        delay: (index * 60).ms,
+                        curve: AppMotion.standard,
+                      );
                 },
               ),
       },
@@ -106,7 +117,7 @@ class VocabularyPage extends ConsumerWidget {
   }
 }
 
-class _VocabularyTile extends StatelessWidget {
+class _VocabularyTile extends StatefulWidget {
   const _VocabularyTile({
     super.key,
     required this.item,
@@ -123,13 +134,38 @@ class _VocabularyTile extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
+  State<_VocabularyTile> createState() => _VocabularyTileState();
+}
+
+class _VocabularyTileState extends State<_VocabularyTile> {
+  bool _removing = false;
+
+  Future<void> _handleDelete() async {
+    if (_removing) return;
+    setState(() => _removing = true);
+    await Future<void>.delayed(AppMotion.component);
+    if (!mounted) return;
+    widget.onDelete();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final articleTitle = widget.articleTitle;
+    final colorScheme = widget.colorScheme;
     final savedAt = DateFormat('yyyy-MM-dd HH:mm').format(item.createdAt.toLocal());
-    return Semantics(
+    return AnimatedSlide(
+      offset: _removing ? const Offset(1, 0) : Offset.zero,
+      duration: AppMotion.component,
+      curve: Curves.easeInCubic,
+      child: AnimatedOpacity(
+        opacity: _removing ? 0 : 1,
+        duration: AppMotion.component,
+        child: Semantics(
       label: 'vocabulary-item-${item.word}',
       container: true,
       child: InkWell(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Row(
@@ -199,12 +235,14 @@ class _VocabularyTile extends StatelessWidget {
                     icon: const Icon(Icons.delete_outline, size: 20),
                     color: colorScheme.onSurface.withValues(alpha: 0.62),
                     tooltip: '删除生词',
-                    onPressed: onDelete,
+                    onPressed: _handleDelete,
                   ),
                 ),
               ),
             ],
           ),
+        ),
+      ),
         ),
       ),
     );

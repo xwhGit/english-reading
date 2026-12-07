@@ -53,6 +53,7 @@
 | `scroll_depth` | 滚动深度每提升 10% | `article_id`, `depth_percent` | — | 同一档位仅一次 |
 | `article_finish` | 首次阅读至底部（完成态从 false→true） | `article_id` | `read_seconds` | 每篇一条 |
 | `word_lookup` | 长按取词浮层出现 | `word`, `article_id` | `source_offset` | — |
+| `word_explain` | 单击有内置释义的词展示解释 | `word`, `article_id` | `source_offset` | 仅内置词表前 10 词 |
 | `word_collect` | 生词收藏落库成功 | `word`, `article_id`, `source_offset` | `definition_source` | 同词同位置去重 |
 | `word_delete` | 生词本删除成功 | `word`, `article_id` | — | — |
 | `word_jump_source` | 从生词本跳回原文 | `word`, `article_id`, `source_offset` | — | — |
@@ -72,7 +73,7 @@
 | 首页卡片打开 | `lib/features/home/presentation/home_page.dart` | `_RecommendationCard.onTap` |
 | 列表卡片打开 | `lib/features/article/presentation/article_list_page.dart` | `_ArticleCard.onTap` |
 | 文章打开 / 本地命中 | `lib/features/article/presentation/article_detail_controller.dart` | `_fetch` |
-| 阅读时长 / 滚动深度 / 完成 / 取词 / 收藏 / 分享 | `lib/features/article/presentation/article_detail_page.dart` | `_flushReadingDuration` / `_onScroll` / `_observeCompletion` / `_handleWordLongPress` / `onCollect` / 分享按钮 |
+| 阅读时长 / 滚动深度 / 完成 / 单击解释 / 长按取词 / 收藏 / 分享 | `lib/features/article/presentation/article_detail_page.dart`、`article_rich_text.dart` | `_flushReadingDuration` / `_onScroll` / `_observeCompletion` / `_handleWordTap` / `_handleWordLongPress` / `onCollect` / 分享按钮 |
 | 生词删除 / 跳原文 | `lib/features/vocabulary/presentation/vocabulary_controller.dart`、`vocabulary_page.dart` | `remove` / `onTap` |
 | 登录 / 注册 / 登出 | `lib/features/auth/presentation/auth_controller.dart` | `login` / `register` / `logout` |
 | 调试面板操作 | `lib/features/debug/presentation/analytics_debug_page.dart` | 各按钮回调 |

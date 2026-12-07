@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,6 +25,7 @@ import '../../settings/presentation/reader_settings_controller.dart';
 import '../../vocabulary/presentation/vocabulary_controller.dart';
 import 'article_detail_controller.dart';
 import 'article_paragraphs.dart';
+import 'article_rich_text.dart';
 import 'word_pick_overlay.dart';
 
 /// 文章详情：真实正文、排版/主题设置、相邻文章切换与有限入场动效。
@@ -69,6 +69,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
   bool _suppressProgressSave = false;
   WordPickOverlay? _wordOverlay;
   final List<GlobalKey> _paragraphKeys = [];
+  late final AnimationController _wordHighlightController;
+  int? _activeOffset;
   int _celebrationTrigger = 0;
   String? _completionArticleId;
   bool? _lastCompletion;
@@ -92,6 +94,12 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
       parent: _entryController,
       curve: AppMotion.standard,
     );
+    _wordHighlightController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    )..addListener(() {
+        if (mounted) setState(() {});
+      });
     _scrollController.addListener(_onScroll);
     _pendingSourceOffset = widget.sourceOffset;
     _progressNotifier =
@@ -108,6 +116,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
       if (widget.sourceOffset != oldWidget.sourceOffset) {
         _pendingSourceOffset = widget.sourceOffset;
         _restoredArticleId = null;
+        _activeOffset = null;
+        _wordHighlightController.reset();
         _wordOverlay?.hide();
         _wordOverlay = null;
       }
@@ -140,6 +150,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _finishTracked = false;
     _articleReadSeconds = 0;
     _reportedDepth = 0;
+    _activeOffset = null;
+    _wordHighlightController.reset();
     _entryController.reset();
     _jumpTo(0);
     _startReadingTimer(widget.articleId);
@@ -378,6 +390,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     if (paragraphBox != null && viewport != null) {
       final delta = paragraphBox.localToGlobal(Offset.zero, ancestor: viewport).dy;
       _jumpTo(_scrollController.offset + delta - 8);
+      if (_pendingSourceOffset != null) _activateWord(_pendingSourceOffset!);
       _suppressProgressSave = false;
       return;
     }
@@ -486,22 +499,44 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     }
   }
 
-  void _handleWordLongPress(
-    LongPressStartDetails details,
-    ArticleParagraph paragraph,
-    int index,
-  ) {
-    final renderObject = index < _paragraphKeys.length
-        ? _paragraphKeys[index].currentContext?.findRenderObject()
-        : null;
-    if (renderObject is! RenderParagraph) return;
-    final local = renderObject.globalToLocal(details.globalPosition);
-    final textPosition = renderObject.getPositionForOffset(local);
-    final match = wordMatchAt(paragraph.text, textPosition.offset);
-    if (match == null) return;
+  void _activateWord(int sourceOffset) {
+    if (!mounted) return;
+    setState(() => _activeOffset = sourceOffset);
+    _wordHighlightController.forward(from: 0);
+  }
 
+  void _handleWordTap(
+    WordMatch match,
+    int sourceOffset,
+    Offset globalPosition,
+  ) {
+    unawaited(
+      _tracker.track(
+        AnalyticsEvents.wordExplain,
+        params: {
+          AnalyticsParams.word: match.word,
+          AnalyticsParams.articleId: widget.articleId,
+          AnalyticsParams.sourceOffset: sourceOffset,
+        },
+      ),
+    );
+    _showWordOverlay(match, sourceOffset, globalPosition);
+  }
+
+  void _handleWordLongPress(
+    WordMatch match,
+    int sourceOffset,
+    Offset globalPosition,
+  ) {
+    _showWordOverlay(match, sourceOffset, globalPosition);
+  }
+
+  void _showWordOverlay(
+    WordMatch match,
+    int sourceOffset,
+    Offset globalPosition,
+  ) {
     final definition = MockDictionary.lookup(match.word).storedDefinition;
-    final sourceOffset = paragraph.start + match.start;
     unawaited(
       _tracker.track(
         AnalyticsEvents.wordLookup,
@@ -541,7 +576,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
         if (mounted) ref.invalidate(vocabularyProvider);
       },
     );
-    _wordOverlay!.show(details.globalPosition);
+    _wordOverlay!.show(globalPosition);
   }
 
   Future<void> _shareArticle(Article article) async {
@@ -613,6 +648,15 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     final divider = colorScheme.brightness == Brightness.dark
         ? AppPalette.paperDim.withValues(alpha: 0.24)
         : AppPalette.hairline;
+    final dictionaryWords = detail.article == null
+        ? const <String>{}
+        : dictionaryWordsForArticle(detail.article!.content).toSet();
+    final collectedOffsets = ref
+        .watch(vocabularyProvider)
+        .items
+        .where((item) => item.articleId == widget.articleId)
+        .map((item) => item.sourceOffset)
+        .toSet();
 
     return Stack(
       children: [
@@ -672,6 +716,11 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
               settings: settings,
               divider: divider,
               paragraphKeys: _paragraphKeys,
+              dictionaryWords: dictionaryWords,
+              collectedOffsets: collectedOffsets,
+              activeOffset: _activeOffset,
+              activePulse: _wordHighlightController.value,
+              onWordTap: _handleWordTap,
               onWordLongPress: _handleWordLongPress,
               onRetry: () => unawaited(
                 ref.read(articleDetailProvider(widget.articleId).notifier).retry(),
@@ -737,6 +786,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _positionTimer?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _wordHighlightController.dispose();
     _entryController.dispose();
     super.dispose();
   }
@@ -1027,6 +1077,11 @@ class _ArticleBody extends StatelessWidget {
     required this.settings,
     required this.divider,
     required this.paragraphKeys,
+    required this.dictionaryWords,
+    required this.collectedOffsets,
+    this.activeOffset,
+    this.activePulse = 1,
+    required this.onWordTap,
     required this.onWordLongPress,
     required this.onRetry,
   });
@@ -1037,8 +1092,12 @@ class _ArticleBody extends StatelessWidget {
   final ReaderSettings settings;
   final Color divider;
   final List<GlobalKey> paragraphKeys;
-  final void Function(LongPressStartDetails, ArticleParagraph, int)
-      onWordLongPress;
+  final Set<String> dictionaryWords;
+  final Set<int> collectedOffsets;
+  final int? activeOffset;
+  final double activePulse;
+  final void Function(WordMatch, int, Offset) onWordTap;
+  final void Function(WordMatch, int, Offset) onWordLongPress;
   final VoidCallback onRetry;
 
   @override
@@ -1146,32 +1205,23 @@ class _ArticleBody extends StatelessWidget {
             }
 
             final paragraphIndex = index - 1;
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onLongPressStart: (details) => onWordLongPress(
-                details,
-                paragraphs[paragraphIndex],
-                paragraphIndex,
+            return ArticleRichParagraph(
+              paragraph: paragraphs[paragraphIndex],
+              paragraphKey: paragraphIndex < paragraphKeys.length
+                  ? paragraphKeys[paragraphIndex]
+                  : GlobalKey(),
+              style: TextStyle(
+                fontSize: settings.fontSize,
+                height: settings.lineHeight,
+                letterSpacing: 0.2,
+                color: colorScheme.onSurface,
               ),
-              child: AnimatedDefaultTextStyle(
-                duration: AppMotion.component,
-                curve: AppMotion.standard,
-                style: TextStyle(
-                  fontSize: settings.fontSize,
-                  height: settings.lineHeight,
-                  letterSpacing: 0.2,
-                  color: colorScheme.onSurface,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    paragraphs[paragraphIndex].text,
-                    key: paragraphIndex < paragraphKeys.length
-                        ? paragraphKeys[paragraphIndex]
-                        : null,
-                  ),
-                ),
-              ),
+              dictionaryWords: dictionaryWords,
+              collectedOffsets: collectedOffsets,
+              activeOffset: activeOffset,
+              activePulse: activePulse,
+              onWordTap: onWordTap,
+              onWordLongPress: onWordLongPress,
             );
           },
         ),

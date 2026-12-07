@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/xwhGit/english-reading/actions/workflows/ci.yml/badge.svg)](https://github.com/xwhGit/english-reading/actions/workflows/ci.yml)
 
-一款离线优先的英语阅读学习应用，支持文章分类浏览、沉浸式阅读、阅读进度恢复、生词收藏与数据埋点。基于 Flutter 构建，可在 iOS / Android / Web 运行。
+一款离线优先的英语阅读学习应用，支持文章分类浏览、沉浸式阅读、阅读进度恢复、生词收藏、正文单词高亮与数据埋点。基于 Flutter 构建，可在 iOS / Android / Web 运行。
+
+**正文词汇交互**：每篇文章自动为前 10 个有内置释义的单词加虚线下划线，**单击**即可查看解释；**长按任意英文单词**可收藏为生词。已收藏词在正文中持续高亮；从生词本跳回原文时，目标词会呼吸式激活并保持加粗高亮，便于定位（手势由同一个 `GestureDetector` 裁决，长按不会误触发单击）。
 
 ## 相关文档
 
@@ -84,7 +86,7 @@ flutter run -d chrome
 # 静态分析（当前 0 issue）
 flutter analyze
 
-# 运行组件测试（当前 56/56 通过）
+# 运行组件测试（当前 66/66 通过）
 flutter test
 
 # 集成测试（真机 / 模拟器，自动重置登录态和阅读进度）
@@ -134,7 +136,7 @@ devtools
 
 `.github/workflows/ci.yml` 在 `main` 分支推送或 PR 时触发，固定 Flutter 3.50.1：
 
-- **quality**：`flutter pub get` → `flutter analyze` → `flutter test`（56 项组件测试）；
+- **quality**：`flutter pub get` → `flutter analyze` → `flutter test`（66 项组件测试）；
 - **build-android**：依赖 quality 通过后 `flutter build apk --release`，并把 APK 作为 Artifact 上传；
 - 集成测试依赖真机/模拟器帧率与飞行模式，仍按上文在本地双端手动执行，不纳入 CI。
 
@@ -160,6 +162,13 @@ flutter build ios --release
 # Web
 flutter build web --release
 ```
+
+### 打包、签名与上架思路
+
+- **Android**：CI 已产出 `app-release.apk`。上架 Google Play 需改用 `flutter build appbundle --release`，在 `android/app/build.gradle.kts` 配置正式 `signingConfig`（当前 release 仍复用 debug 签名，仅便于本地安装），并创建 Play 开发者账号、填写商店元数据后上传 AAB；国内商店可直接上传签名 APK。
+- **iOS**：需 Apple 开发者账号与 Distribution 证书/描述文件。Xcode 中确认 `DEVELOPMENT_TEAM` 与 `CODE_SIGN_STYLE`，执行 `flutter build ipa --release --export-options-plist=...` 生成 IPA，再通过 Transporter 上传 App Store Connect；TestFlight 可用于内测。
+- **Web**：`flutter build web --release` 产物在 `build/web/`，可直接部署到任意静态托管（GitHub Pages / Nginx / CDN）。
+- **版本管理**：`pubspec.yaml` 的 `version: 1.0.0+1` 为版本号与构建号来源，发版前递增构建号；Android `versionCode` / iOS `CFBundleVersion` 由 Flutter 自动映射。
 
 ## 项目结构
 
@@ -220,7 +229,7 @@ flowchart LR
 
 ### 动效清单与参数
 
-编号沿用 `temp/TODO.md` 第二节；评测方案 3.7 的编号略有差异。
+编号沿用 `temp/TODO.md` 第二节。与评测方案 3.7 的差异：本文档 ANIM-04=正文入场、05=进度、06=庆祝、07=收藏、08=Tab、09=骨架屏；评测方案 3.7 中 ANIM-04=进度、05=庆祝、06=收藏、07=Tab、08=骨架屏（无 09）。验收对照见 [评测总结](评测总结.md) 的映射表。
 
 | 编号 | 触发点 | 时长 | 曲线 | 实现位置 | 可收敛 | Signal 用量 |
 |---|---|---|---|---|---|---|
@@ -235,12 +244,16 @@ flowchart LR
 | ANIM-09 骨架屏 | 列表/正文加载态 | 1200ms（有限） | shimmer 默认 | `shared/widgets/skeleton_loader.dart` | 是 | 0 |
 | HOME-01 首页入场 | 进入首页 | 360ms，间隔 70ms | `easeOutCubic` | `features/home/presentation/home_page.dart` | 是 | Hero 卡发丝线 + 推荐卡 28×2 条 |
 | HOME-02 侧边栏入场 | 打开抽屉 | 220–360ms | `easeOutCubic` | `shared/widgets/app_drawer.dart` | 是 | 选中项 3×22 发丝条 |
+| SETTINGS-01 设置项 stagger | 进入设置页 | 360ms，间隔 60ms | `easeOutCubic` | `features/settings/presentation/settings_page.dart` | 是 | 0 |
+| VOCAB-01 生词卡渐入 | 进入生词本 | 360ms，间隔 60ms | `easeOutCubic` | `features/vocabulary/presentation/vocabulary_page.dart` | 是 | 0 |
+| VOCAB-02 删除滑出 | 点击删除生词 | 220ms | `easeInCubic` | `features/vocabulary/presentation/vocabulary_page.dart` | 是 | 0 |
+| WORD-03 目标词激活 | 生词本跳回原文 | 600ms | `easeOutCubic` | `features/article/presentation/article_rich_text.dart` | 是 | 背景高亮 0.60→0.30 + 加粗，随后保持可辨识 |
 
 所有动画均为有限时长或状态驱动；组件测试用 `pumpAndSettle` 验证收敛。Signal 仅用于「正在发生」的小面积状态，未引入 Lottie、图片资源或无限循环动画。
 
 ### 动效性能与演示素材
 
-帧时序数据与双端验证结果见 [`temp/animation_report.md`](temp/animation_report.md)。本次交付采用双端各 10 张等价帧序列截图（位于 `temp/screenshots/`），覆盖共享元素转场、右滑返回、长按取词、收藏反馈、完成庆祝与 Tab 指示器：
+帧时序数据与双端验证结果见 [`temp/animation_report.md`](temp/animation_report.md)。完整演示视频为 [`demo/english-reading-full-demo.mp4`](demo/english-reading-full-demo.mp4)（约 44 秒，iOS 模拟器录制，从应用首页打开画面开始，一镜到底覆盖侧边栏 stagger、分类/难度筛选、卡片 stagger、共享元素转场、单击解释与收藏、长按取词、字号/行距/主题切换、滚动进度与完成庆祝、分享反馈、跟手返回与回弹、生词本、跳回目标词高亮、设置页 stagger）。录制脚本见 `integration_test/demo_flow_test.dart`。另附双端各 10 张等价帧序列截图（位于 `temp/screenshots/`），覆盖共享元素转场、右滑返回、长按取词、收藏反馈、完成庆祝与 Tab 指示器：
 
 - `android-gesture-back.png` / `ios-gesture-back.png`：拖动中列表页从左侧露出、详情页跟手右移；
 - `android-celebration.png` / `ios-celebration.png`：完成态 Signal 小面积庆祝；
@@ -250,7 +263,7 @@ flowchart LR
 
 ### 埋点方案（已接入）
 
-- 事件模型：20 个事件（19 个业务事件 + 1 个调试事件）覆盖打开 App、页面浏览、列表曝光、分类/难度切换、刷新、文章打开、本地命中、阅读时长与滚动深度、读完、取词/收藏/删除/跳原文、分享、账号状态；公共参数含 `device_id`、`user_id`、`session_id`、`app_version`、`platform`、`ts`；
+- 事件模型：21 个事件（20 个业务事件 + 1 个调试事件）覆盖打开 App、页面浏览、列表曝光、分类/难度切换、刷新、文章打开、本地命中、阅读时长与滚动深度、读完、单击解释/长按取词/收藏/删除/跳原文、分享、账号状态；公共参数含 `device_id`、`user_id`、`session_id`、`app_version`、`platform`、`ts`；
 - 上报链路：业务调用 `AnalyticsTracker` 异步写入 `event_queue` → `AnalyticsUploader` 每批 20 条上报 → 成功写 `reported_at`、失败递增 `retry_count` 并写 `next_retry_at` 退避；冷启动与回前台自动补报，`event_id` 去重；
 - 上报器为可替换的 `EventUploader`，默认 `MockEventUploader`（本地 sink + 可注入离线/失败），不产生真实网络请求；
 - 会话切分 30s、阅读时长前台按秒落库每 30s 聚合上报；

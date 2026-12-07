@@ -12,6 +12,7 @@ class AnalyticsEvents {
   static const String scrollDepth = 'scroll_depth';
   static const String articleFinish = 'article_finish';
   static const String wordLookup = 'word_lookup';
+  static const String wordExplain = 'word_explain';
   static const String wordCollect = 'word_collect';
   static const String wordDelete = 'word_delete';
   static const String wordJumpSource = 'word_jump_source';
