@@ -3,6 +3,7 @@ import 'package:integration_test/integration_test.dart';
 import 'article_detail_flow_test.dart' as detail;
 import 'article_list_flow_test.dart' as list;
 import 'auth_flow_test.dart' as auth;
+import 'offline_flow_test.dart' as offline;
 import 'reading_progress_flow_test.dart' as progress;
 import 'vocabulary_flow_test.dart' as vocabulary;
 
@@ -16,4 +17,5 @@ void main() {
   auth.defineAuthFlowTests();
   progress.defineReadingProgressFlowTests();
   vocabulary.defineVocabularyFlowTests();
+  offline.defineOfflineFlowTests();
 }

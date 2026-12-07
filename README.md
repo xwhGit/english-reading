@@ -93,8 +93,16 @@ flutter test integration_test/article_list_flow_test.dart
 flutter test integration_test/article_detail_flow_test.dart
 flutter test integration_test/reading_progress_flow_test.dart
 flutter test integration_test/vocabulary_flow_test.dart
+flutter test integration_test/offline_flow_test.dart
 
-# 生词集成测试会输出 SCREENSHOT_B64|<name>|<base64> 日志，宿主脚本可解码到 temp/screenshots/
+# 离线链路：Android 先开启飞行模式，再跑用例；结束后关闭
+adb -s emulator-5554 shell cmd connectivity airplane-mode enable
+flutter test integration_test/offline_flow_test.dart -d emulator-5554
+adb -s emulator-5554 shell cmd connectivity airplane-mode disable
+# iOS 模拟器无 CLI 飞行模式，用例内用 HttpOverrides 拒绝所有 dart:io HTTP 请求
+flutter test integration_test/offline_flow_test.dart -d <ios-device-id>
+
+# 生词/离线集成测试会输出 SCREENSHOT_B64|<name>|<base64> 日志，宿主脚本可解码到 temp/screenshots/
 # 需要截图排查 UI 时加上（输出到系统临时目录 english-reading-screenshots）
 flutter test integration_test/all_flows_test.dart --dart-define=INTEGRATION_SCREENSHOTS=true
 
@@ -112,7 +120,7 @@ devtools
 - **动效帧率**：DevTools → Performance → 开启 `Repaint Rainbow` / `Performance Overlay`；
 - **本地数据库**：`flutter run` 后使用 DevTools 或设备文件管理器定位应用沙盒中的 `english_reading.db`；
 - **埋点调试**：事件落库在 `event_queue` 表，可查询待上报记录（`reported_at IS NULL`）；
-- **离线验证**：设备开启飞行模式后执行「列表 → 阅读 → 取词收藏 → 进度保存」链路。
+- **离线验证**：Android 用 `adb -s emulator-5554 shell cmd connectivity airplane-mode enable/disable` 切换飞行模式；iOS 模拟器无 CLI 飞行模式，`integration_test/offline_flow_test.dart` 在用例入口注入 `HttpOverrides` 拒绝所有 `dart:io` HTTP 请求（生产代码无 `dio`/`http` 调用）。用例覆盖「冷启动种子缓存 → 列表筛选 → 详情正文 → 主题/字号 → 取词收藏 → 进度落库 → 幂等写入 → 重建恢复」，截图通过 `SCREENSHOT_B64` 回传解码到 `temp/screenshots/`。
 
 ## 构建发布包
 
@@ -189,7 +197,7 @@ feat(阅读): 增加文章进度恢复能力
 
 ## 已知限制
 
-- 当前为客户端为主的实现，未接入远端后端；同步能力通过 `dio` 预留；
+- 当前为本地单数据源（SQLite + 内置种子），无在线同步：**网络恢复后本地改动上行 N/A**，也没有跨端冲突，因此无需版本号 / LWW / 失败退避 / 冷启动补报；`dio` 仅为后续版本预留，未接入主链路；
 - 登录为本地 Mock 校验，非真实鉴权服务；
 - 生词释义来自内置 Mock 词表（`lib/data/dictionary/mock_dictionary.dart`），未命中词表时使用带来源标注的语境释义占位，未接入在线词典；
 - 庆祝动效、搜索、AI 能力等后续版本功能尚未实现。

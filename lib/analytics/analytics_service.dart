@@ -14,15 +14,17 @@ class AnalyticsService {
       : _db = db ?? AppDatabase(),
         _uuid = uuid ?? const Uuid();
 
+  /// [eventId] 用于失败重试 / 补报时保持同一事件身份，配合主键去重避免重复落库。
   Future<void> track(
     String eventName, {
     Map<String, dynamic> params = const {},
+    String? eventId,
   }) async {
     final db = await _db.database;
     await db.insert(
       'event_queue',
       {
-        'event_id': _uuid.v4(),
+        'event_id': eventId ?? _uuid.v4(),
         'event_name': eventName,
         'payload': jsonEncode({
           'event': eventName,
