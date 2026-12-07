@@ -4,6 +4,7 @@ import 'article_detail_flow_test.dart' as detail;
 import 'article_list_flow_test.dart' as list;
 import 'auth_flow_test.dart' as auth;
 import 'reading_progress_flow_test.dart' as progress;
+import 'vocabulary_flow_test.dart' as vocabulary;
 
 /// 全量回归入口：只构建/安装一次 APK，四个用例在同一个应用进程中依次运行。
 /// 日常改哪块就跑对应单文件，提交前用这个文件做一次全量。
@@ -14,4 +15,5 @@ void main() {
   detail.defineArticleDetailFlowTests();
   auth.defineAuthFlowTests();
   progress.defineReadingProgressFlowTests();
+  vocabulary.defineVocabularyFlowTests();
 }

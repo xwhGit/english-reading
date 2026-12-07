@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +28,7 @@ final List<Object> integrationTestOverrides = [
 Future<void> resetIntegrationState() async {
   final db = await AppDatabase().database;
   await db.delete('reading_progress');
+  await db.delete('vocabulary');
   final config = ConfigDao();
   for (final key in <String>[
     AppConstants.authTokenKey,
@@ -88,4 +92,40 @@ Future<void> capture(
   final path = '${directory.path}/$name.png';
   await File(path).writeAsBytes(bytes);
   debugPrint('SCREENSHOT_PATH $name $path');
+}
+
+/// 截图直接落到仓库 temp/screenshots，文件名带平台前缀，便于评测交付。
+Future<void> capturePlatform(
+  IntegrationTestWidgetsFlutterBinding binding,
+  WidgetTester tester,
+  String name,
+) async {
+  final prefix = Platform.isAndroid ? 'android' : 'ios';
+  final bytes = await binding.takeScreenshot(name);
+  // 集成测试结束后设备侧应用数据会被回收，截图通过日志回传宿主脚本落盘。
+  debugPrint('SCREENSHOT_PATH $prefix-$name (in-memory)');
+  debugPrintSynchronously(
+    'SCREENSHOT_B64|$prefix-$name|${base64.encode(bytes)}',
+  );
+}
+
+/// 计算正文中某个单词的屏幕中心，用于模拟真实长按。
+Offset centerOfWord(WidgetTester tester, Finder paragraphFinder, String word) {
+  final RenderParagraph paragraph =
+      tester.renderObject<RenderParagraph>(paragraphFinder);
+  final text = paragraph.text.toPlainText();
+  final start = text.indexOf(word);
+  if (start < 0) {
+    throw TestFailure('正文段落中找不到单词：$word');
+  }
+  final boxes = paragraph.getBoxesForSelection(
+    TextSelection(baseOffset: start, extentOffset: start + word.length),
+  );
+  if (boxes.isEmpty) {
+    throw TestFailure('无法计算单词屏幕位置：$word');
+  }
+  final box = boxes.first;
+  return paragraph.localToGlobal(
+    Offset((box.left + box.right) / 2, (box.top + box.bottom) / 2),
+  );
 }

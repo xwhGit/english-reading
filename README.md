@@ -92,7 +92,9 @@ flutter test integration_test/auth_flow_test.dart
 flutter test integration_test/article_list_flow_test.dart
 flutter test integration_test/article_detail_flow_test.dart
 flutter test integration_test/reading_progress_flow_test.dart
+flutter test integration_test/vocabulary_flow_test.dart
 
+# 生词集成测试会输出 SCREENSHOT_B64|<name>|<base64> 日志，宿主脚本可解码到 temp/screenshots/
 # 需要截图排查 UI 时加上（输出到系统临时目录 english-reading-screenshots）
 flutter test integration_test/all_flows_test.dart --dart-define=INTEGRATION_SCREENSHOTS=true
 
@@ -189,5 +191,5 @@ feat(阅读): 增加文章进度恢复能力
 
 - 当前为客户端为主的实现，未接入远端后端；同步能力通过 `dio` 预留；
 - 登录为本地 Mock 校验，非真实鉴权服务；
-- 页面中的文章正文与生词条目使用占位数据，真实数据接入点在 Repository 层；
+- 生词释义来自内置 Mock 词表（`lib/data/dictionary/mock_dictionary.dart`），未命中词表时使用带来源标注的语境释义占位，未接入在线词典；
 - 庆祝动效、搜索、AI 能力等后续版本功能尚未实现。

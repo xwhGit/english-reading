@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,20 +8,33 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants.dart';
 import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_palette.dart';
+import '../../../data/dictionary/mock_dictionary.dart';
 import '../../../data/models/article.dart';
 import '../../../data/models/reader_settings.dart';
 import '../../../data/models/reading_progress.dart';
+import '../../../data/models/vocabulary_item.dart';
+import '../../../data/repositories/repository_providers.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/signal_button.dart';
 import '../../../shared/widgets/skeleton_loader.dart';
 import '../../settings/presentation/reader_settings_controller.dart';
+import '../../vocabulary/presentation/vocabulary_controller.dart';
 import 'article_detail_controller.dart';
+import 'article_paragraphs.dart';
+import 'word_pick_overlay.dart';
 
 /// 文章详情：真实正文、排版/主题设置、相邻文章切换与有限入场动效。
 class ArticleDetailPage extends ConsumerStatefulWidget {
-  const ArticleDetailPage({super.key, required this.articleId});
+  const ArticleDetailPage({
+    super.key,
+    required this.articleId,
+    this.sourceOffset,
+  });
 
   final String articleId;
+
+  /// 生词本跳回原文时传入的正文字符偏移；优先于 reading_progress 的恢复位置。
+  final int? sourceOffset;
 
   @override
   ConsumerState<ArticleDetailPage> createState() => _ArticleDetailPageState();
@@ -45,6 +59,10 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
   ArticleDetailController? _progressNotifier;
   _PendingPosition? _pendingPosition;
   bool _programmaticScroll = false;
+  int? _pendingSourceOffset;
+  bool _suppressProgressSave = false;
+  WordPickOverlay? _wordOverlay;
+  final List<GlobalKey> _paragraphKeys = [];
 
   @override
   void initState() {
@@ -59,6 +77,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
       curve: AppMotion.standard,
     );
     _scrollController.addListener(_onScroll);
+    _pendingSourceOffset = widget.sourceOffset;
     _progressNotifier =
         ref.read(articleDetailProvider(widget.articleId).notifier);
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
@@ -69,11 +88,21 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
   @override
   void didUpdateWidget(covariant ArticleDetailPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.articleId == widget.articleId) return;
+    if (oldWidget.articleId == widget.articleId) {
+      if (widget.sourceOffset != oldWidget.sourceOffset) {
+        _pendingSourceOffset = widget.sourceOffset;
+        _restoredArticleId = null;
+        _wordOverlay?.hide();
+        _wordOverlay = null;
+      }
+      return;
+    }
 
     final oldNotifier = _progressNotifier;
     _flushPosition(notifier: oldNotifier, force: true);
     _stopReadingTimer();
+    _wordOverlay?.hide();
+    _wordOverlay = null;
 
     _progressNotifier =
         ref.read(articleDetailProvider(widget.articleId).notifier);
@@ -84,6 +113,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _animatedArticleId = null;
     _restoredArticleId = null;
     _pendingLayoutPercent = null;
+    _pendingSourceOffset = widget.sourceOffset;
+    _suppressProgressSave = false;
     _entryController.reset();
     _jumpTo(0);
     _startReadingTimer(widget.articleId);
@@ -106,6 +137,9 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
 
   void _onScroll() {
     if (_programmaticScroll || !_scrollController.hasClients) return;
+    if (_suppressProgressSave) return;
+    _wordOverlay?.hide();
+    _wordOverlay = null;
     final position = _scrollController.position;
     final max = position.maxScrollExtent;
     final offset = _scrollController.offset;
@@ -138,6 +172,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     ArticleDetailController? notifier,
     bool force = false,
   }) {
+    if (_suppressProgressSave) return;
     _positionTimer?.cancel();
     _positionTimer = null;
     final pending = _pendingPosition;
@@ -204,10 +239,109 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     if (_restoredArticleId == widget.articleId) return;
 
     final articleId = widget.articleId;
+    final article = state.article!;
+    final sourceOffset = _pendingSourceOffset;
     final record = state.progress;
     _restoredArticleId = articleId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _restorePosition(articleId, record, 0);
+      if (sourceOffset != null) {
+        _restoreFromSourceOffset(articleId, article, sourceOffset, 0);
+      } else {
+        _restorePosition(articleId, record, 0);
+      }
+    });
+  }
+
+  /// 显式 sourceOffset 优先于阅读进度：先按段落比例粗定位，首帧布局后按段落 RenderBox 精调。
+  void _restoreFromSourceOffset(
+    String articleId,
+    Article article,
+    int sourceOffset,
+    int attempt,
+  ) {
+    if (!mounted || widget.articleId != articleId) return;
+    if (!_scrollController.hasClients) {
+      _retrySourceRestore(articleId, article, sourceOffset, attempt);
+      return;
+    }
+
+    final paragraphs = splitArticleParagraphs(article.content);
+    if (paragraphs.isEmpty) {
+      _suppressProgressSave = false;
+      return;
+    }
+    final index = paragraphIndexForOffset(paragraphs, sourceOffset);
+    final max = _scrollController.position.maxScrollExtent;
+    if (max <= 0 && attempt < 8) {
+      _retrySourceRestore(articleId, article, sourceOffset, attempt + 1);
+      return;
+    }
+
+    _positionTimer?.cancel();
+    _positionTimer = null;
+    _pendingPosition = null;
+    _suppressProgressSave = true;
+    final ratio = (index + 0.5) / paragraphs.length;
+    final approximate = (ratio * max).clamp(0.0, max < 0 ? 0.0 : max).toDouble();
+    _jumpTo(approximate);
+    if ((_progress - ratio).abs() > 0.0001) {
+      setState(() => _progress = max > 0 ? approximate / max : 0);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fineTuneSourceOffset(articleId, article, paragraphs, index, attempt);
+    });
+  }
+
+  void _fineTuneSourceOffset(
+    String articleId,
+    Article article,
+    List<ArticleParagraph> paragraphs,
+    int index,
+    int attempt,
+  ) {
+    if (!mounted || widget.articleId != articleId) {
+      _suppressProgressSave = false;
+      return;
+    }
+    final context = index < _paragraphKeys.length
+        ? _paragraphKeys[index].currentContext
+        : null;
+    final paragraphBox = context?.findRenderObject() as RenderBox?;
+    final viewport = context == null
+        ? null
+        : Scrollable.of(context).context.findRenderObject() as RenderBox?;
+    if (paragraphBox != null && viewport != null) {
+      final delta = paragraphBox.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      _jumpTo(_scrollController.offset + delta - 8);
+      _suppressProgressSave = false;
+      return;
+    }
+    if (attempt >= 8) {
+      _suppressProgressSave = false;
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _restoreFromSourceOffset(
+        articleId,
+        article,
+        paragraphs[index].start,
+        attempt + 1,
+      );
+    });
+  }
+
+  void _retrySourceRestore(
+    String articleId,
+    Article article,
+    int sourceOffset,
+    int attempt,
+  ) {
+    if (attempt >= 8) {
+      _suppressProgressSave = false;
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _restoreFromSourceOffset(articleId, article, sourceOffset, attempt + 1);
     });
   }
 
@@ -278,10 +412,61 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     });
   }
 
+  void _ensureParagraphKeys(int count) {
+    while (_paragraphKeys.length < count) {
+      _paragraphKeys.add(GlobalKey());
+    }
+    if (_paragraphKeys.length > count) {
+      _paragraphKeys.length = count;
+    }
+  }
+
+  void _handleWordLongPress(
+    LongPressStartDetails details,
+    ArticleParagraph paragraph,
+    int index,
+  ) {
+    final renderObject = index < _paragraphKeys.length
+        ? _paragraphKeys[index].currentContext?.findRenderObject()
+        : null;
+    if (renderObject is! RenderParagraph) return;
+    final local = renderObject.globalToLocal(details.globalPosition);
+    final textPosition = renderObject.getPositionForOffset(local);
+    final match = wordMatchAt(paragraph.text, textPosition.offset);
+    if (match == null) return;
+
+    final definition = MockDictionary.lookup(match.word).storedDefinition;
+    final sourceOffset = paragraph.start + match.start;
+    _wordOverlay?.hide();
+    _wordOverlay = WordPickOverlay(
+      context: context,
+      word: match.word,
+      definition: definition,
+      onCollect: () async {
+        final item = VocabularyItem(
+          id: VocabularyItem.buildId(widget.articleId, match.word, sourceOffset),
+          word: match.word,
+          definition: definition,
+          articleId: widget.articleId,
+          sourceOffset: sourceOffset,
+          createdAt: DateTime.now(),
+        );
+        await ref.read(vocabularyRepositoryProvider).collect(item);
+        if (mounted) ref.invalidate(vocabularyProvider);
+      },
+    );
+    _wordOverlay!.show(details.globalPosition);
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(readerSettingsProvider);
     final detail = ref.watch(articleDetailProvider(widget.articleId));
+    if (detail.article != null) {
+      _ensureParagraphKeys(
+        splitArticleParagraphs(detail.article!.content).length,
+      );
+    }
     _trackLayoutSignature('${settings.fontSize}:${settings.lineHeight}');
     _playEntranceOnce(detail);
     _prepareRestore(detail);
@@ -338,6 +523,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
               detail: detail,
               settings: settings,
               divider: divider,
+              paragraphKeys: _paragraphKeys,
+              onWordLongPress: _handleWordLongPress,
               onRetry: () => unawaited(
                 ref.read(articleDetailProvider(widget.articleId).notifier).retry(),
               ),
@@ -363,6 +550,8 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _wordOverlay?.hide();
+    _wordOverlay = null;
     _flushPosition(force: true);
     _stopReadingTimer();
     _positionTimer?.cancel();
@@ -415,51 +604,46 @@ class _ReadingToolbar extends StatelessWidget {
         border: Border(bottom: BorderSide(color: divider, width: 1)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            _ToolButton(
-              label: 'A−',
-              semanticLabel: 'font-size-decrease',
-              colorScheme: colorScheme,
-              onPressed: settings.fontSize <= ReaderSettings.minFontSize
-                  ? null
-                  : () => onFontSize(-2),
-            ),
-            _ToolButton(
-              label: 'A+',
-              semanticLabel: 'font-size-increase',
-              colorScheme: colorScheme,
-              onPressed: settings.fontSize >= ReaderSettings.maxFontSize
-                  ? null
-                  : () => onFontSize(2),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              '行距',
-              style: TextStyle(
-                fontSize: 11,
-                letterSpacing: 1.2,
-                color: colorScheme.onSurface.withValues(alpha: 0.62),
+            Expanded(
+              child: Row(
+                children: [
+                  _TypographyStepper(
+                    caption: '字号',
+                    value: '${settings.fontSize.round()}',
+                    decreaseLabel: 'A−',
+                    increaseLabel: 'A+',
+                    decreaseSemantic: 'font-size-decrease',
+                    increaseSemantic: 'font-size-increase',
+                    canDecrease: settings.fontSize > ReaderSettings.minFontSize,
+                    canIncrease: settings.fontSize < ReaderSettings.maxFontSize,
+                    onDecrease: () => onFontSize(-2),
+                    onIncrease: () => onFontSize(2),
+                    divider: divider,
+                    colorScheme: colorScheme,
+                  ),
+                  const SizedBox(width: 8),
+                  _TypographyStepper(
+                    caption: '行距',
+                    value: settings.lineHeight.toStringAsFixed(1),
+                    decreaseLabel: '−',
+                    increaseLabel: '+',
+                    decreaseSemantic: 'line-height-decrease',
+                    increaseSemantic: 'line-height-increase',
+                    canDecrease: settings.lineHeight > ReaderSettings.minLineHeight,
+                    canIncrease: settings.lineHeight < ReaderSettings.maxLineHeight,
+                    onDecrease: () => onLineHeight(-0.1),
+                    onIncrease: () => onLineHeight(0.1),
+                    divider: divider,
+                    colorScheme: colorScheme,
+                  ),
+                ],
               ),
             ),
-            _ToolButton(
-              label: '−',
-              semanticLabel: 'line-height-decrease',
-              colorScheme: colorScheme,
-              onPressed: settings.lineHeight <= ReaderSettings.minLineHeight
-                  ? null
-                  : () => onLineHeight(-0.1),
-            ),
-            _ToolButton(
-              label: '+',
-              semanticLabel: 'line-height-increase',
-              colorScheme: colorScheme,
-              onPressed: settings.lineHeight >= ReaderSettings.maxLineHeight
-                  ? null
-                  : () => onLineHeight(0.1),
-            ),
-            const Spacer(),
+            const SizedBox(width: 8),
             _ToolButton(
               label: themeLabel,
               semanticLabel: 'theme-toggle',
@@ -468,6 +652,140 @@ class _ReadingToolbar extends StatelessWidget {
               onPressed: onThemeCycle,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TypographyStepper extends StatelessWidget {
+  const _TypographyStepper({
+    required this.caption,
+    required this.value,
+    required this.decreaseLabel,
+    required this.increaseLabel,
+    required this.decreaseSemantic,
+    required this.increaseSemantic,
+    required this.canDecrease,
+    required this.canIncrease,
+    required this.onDecrease,
+    required this.onIncrease,
+    required this.divider,
+    required this.colorScheme,
+  });
+
+  final String caption;
+  final String value;
+  final String decreaseLabel;
+  final String increaseLabel;
+  final String decreaseSemantic;
+  final String increaseSemantic;
+  final bool canDecrease;
+  final bool canIncrease;
+  final VoidCallback onDecrease;
+  final VoidCallback onIncrease;
+  final Color divider;
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          caption,
+          style: TextStyle(
+            fontSize: 11,
+            letterSpacing: 1.2,
+            color: colorScheme.onSurface.withValues(alpha: 0.62),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          height: 48,
+          decoration: BoxDecoration(
+            border: Border.all(color: divider, width: 1),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _StepperButton(
+                label: decreaseLabel,
+                semanticLabel: decreaseSemantic,
+                colorScheme: colorScheme,
+                enabled: canDecrease,
+                onPressed: onDecrease,
+              ),
+              Container(width: 1, height: 24, color: divider),
+              SizedBox(
+                width: 32,
+                child: Center(
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ),
+              ),
+              Container(width: 1, height: 24, color: divider),
+              _StepperButton(
+                label: increaseLabel,
+                semanticLabel: increaseSemantic,
+                colorScheme: colorScheme,
+                enabled: canIncrease,
+                onPressed: onIncrease,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepperButton extends StatelessWidget {
+  const _StepperButton({
+    required this.label,
+    required this.semanticLabel,
+    required this.colorScheme,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String semanticLabel;
+  final ColorScheme colorScheme;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      child: SizedBox(
+        width: 48,
+        height: 48,
+        child: TextButton(
+          onPressed: enabled ? onPressed : null,
+          style: TextButton.styleFrom(
+            foregroundColor: colorScheme.onSurface,
+            disabledForegroundColor:
+                colorScheme.onSurface.withValues(alpha: 0.3),
+            minimumSize: const Size(48, 48),
+            padding: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
         ),
       ),
     );
@@ -528,6 +846,8 @@ class _ArticleBody extends StatelessWidget {
     required this.detail,
     required this.settings,
     required this.divider,
+    required this.paragraphKeys,
+    required this.onWordLongPress,
     required this.onRetry,
   });
 
@@ -536,6 +856,9 @@ class _ArticleBody extends StatelessWidget {
   final ArticleDetailState detail;
   final ReaderSettings settings;
   final Color divider;
+  final List<GlobalKey> paragraphKeys;
+  final void Function(LongPressStartDetails, ArticleParagraph, int)
+      onWordLongPress;
   final VoidCallback onRetry;
 
   @override
@@ -560,7 +883,7 @@ class _ArticleBody extends StatelessWidget {
       );
     }
 
-    final paragraphs = _paragraphsOf(article);
+    final paragraphs = splitArticleParagraphs(article.content);
     if (paragraphs.isEmpty) {
       return const _StatusPanel(
         label: 'empty-article',
@@ -642,18 +965,32 @@ class _ArticleBody extends StatelessWidget {
               );
             }
 
-            return AnimatedDefaultTextStyle(
-              duration: AppMotion.component,
-              curve: AppMotion.standard,
-              style: TextStyle(
-                fontSize: settings.fontSize,
-                height: settings.lineHeight,
-                letterSpacing: 0.2,
-                color: colorScheme.onSurface,
+            final paragraphIndex = index - 1;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onLongPressStart: (details) => onWordLongPress(
+                details,
+                paragraphs[paragraphIndex],
+                paragraphIndex,
               ),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: Text(paragraphs[index - 1]),
+              child: AnimatedDefaultTextStyle(
+                duration: AppMotion.component,
+                curve: AppMotion.standard,
+                style: TextStyle(
+                  fontSize: settings.fontSize,
+                  height: settings.lineHeight,
+                  letterSpacing: 0.2,
+                  color: colorScheme.onSurface,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    paragraphs[paragraphIndex].text,
+                    key: paragraphIndex < paragraphKeys.length
+                        ? paragraphKeys[paragraphIndex]
+                        : null,
+                  ),
+                ),
               ),
             );
           },
@@ -789,12 +1126,4 @@ class _ArticleNavigation extends StatelessWidget {
       ),
     );
   }
-}
-
-List<String> _paragraphsOf(Article article) {
-  return article.content
-      .split('\n\n')
-      .map((paragraph) => paragraph.trim())
-      .where((paragraph) => paragraph.isNotEmpty)
-      .toList(growable: false);
 }

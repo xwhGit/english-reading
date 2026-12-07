@@ -45,6 +45,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/articles/:id',
         builder: (context, state) => ArticleDetailPage(
           articleId: state.pathParameters['id'] ?? '',
+          sourceOffset: int.tryParse(
+            state.uri.queryParameters['sourceOffset'] ?? '',
+          ),
         ),
       ),
       GoRoute(
