@@ -84,6 +84,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'new@example.com');
     await tester.enterText(find.byType(TextField).at(1), '123456');
     await tester.enterText(find.byType(TextField).at(2), '123456');
+    await tester.ensureVisible(find.text('注册并登录'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('注册并登录'));
     await tester.pumpAndSettle();
 
@@ -100,6 +102,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), 'demo@example.com');
     await tester.enterText(find.byType(TextField).at(1), '123456');
     await tester.enterText(find.byType(TextField).at(2), '123456');
+    await tester.ensureVisible(find.text('注册并登录'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('注册并登录'));
     await tester.pumpAndSettle();
 

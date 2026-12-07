@@ -1,7 +1,14 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/theme/app_motion.dart';
+import '../../../core/theme/app_palette.dart';
+import '../../../shared/widgets/auth_message.dart';
+import '../../../shared/widgets/auth_shell.dart';
+import '../../../shared/widgets/auth_text_field.dart';
+import '../../../shared/widgets/signal_button.dart';
 import 'auth_controller.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -15,6 +22,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _usernameController = TextEditingController(text: 'reader@example.com');
   final _passwordController = TextEditingController(text: '123456');
   bool _loading = false;
+  bool _exiting = false;
   String? _error;
 
   Future<void> _submit() async {
@@ -32,72 +40,103 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       setState(() => _error = '账号或密码不正确');
       return;
     }
-    context.go('/home');
+    setState(() => _exiting = true);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.menu_book, size: 72, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(height: 16),
-                Text('英语阅读学习', style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 32),
-                TextField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: '账号',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.person),
+    return AuthShell(
+      child: AnimatedOpacity(
+        opacity: _exiting ? 0 : 1,
+        duration: AppMotion.exit,
+        curve: AppMotion.standard,
+        onEnd: () {
+          if (_exiting && mounted) context.go('/home');
+        },
+        child: AnimatedSlide(
+          offset: _exiting ? const Offset(-0.06, 0) : Offset.zero,
+          duration: AppMotion.exit,
+          curve: AppMotion.standard,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '欢迎回来',
+                    style: TextStyle(
+                      color: AppPalette.paper,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: '密码',
-                    border: OutlineInputBorder(),
-                    prefixIcon: Icon(Icons.lock),
+                  SizedBox(height: 8),
+                  Text(
+                    '登录以继续你的阅读',
+                    style: TextStyle(color: AppPalette.graphite, fontSize: 13),
                   ),
-                  onSubmitted: (_) => _loading ? null : _submit(),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _loading ? null : _submit,
-                    child: _loading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('登录'),
+              )
+                  .animate()
+                  .fadeIn(duration: AppMotion.entrance)
+                  .slideY(begin: 0.08, duration: AppMotion.entrance),
+              const SizedBox(height: 20),
+              AuthTextField(
+                controller: _usernameController,
+                label: '账号',
+                icon: Icons.mail_outline,
+                hasError: _error != null,
+                textInputAction: TextInputAction.next,
+              )
+                  .animate()
+                  .fadeIn(delay: 80.ms, duration: AppMotion.entrance)
+                  .slideY(begin: 0.08, duration: AppMotion.entrance, delay: 80.ms),
+              const SizedBox(height: 20),
+              AuthTextField(
+                controller: _passwordController,
+                label: '密码',
+                icon: Icons.lock_outline,
+                obscureText: true,
+                hasError: _error != null,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _loading ? null : _submit(),
+              )
+                  .animate()
+                  .fadeIn(delay: 140.ms, duration: AppMotion.entrance)
+                  .slideY(begin: 0.08, duration: AppMotion.entrance, delay: 140.ms),
+              if (_error != null) ...[
+                const SizedBox(height: 14),
+                AuthMessage(text: _error!),
+              ],
+              const SizedBox(height: 20),
+              SignalButton(
+                label: '登录',
+                loading: _loading,
+                onPressed: _submit,
+              )
+                  .animate()
+                  .fadeIn(delay: 220.ms, duration: AppMotion.entrance)
+                  .slideY(begin: 0.08, duration: AppMotion.entrance, delay: 220.ms),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppPalette.paperDim,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-                TextButton(
-                  onPressed: () => context.go('/register'),
-                  child: const Text('没有账号？立即注册'),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  '演示账号：reader@example.com / 123456',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ],
-            ),
+                onPressed: () => context.go('/register'),
+                child: const Text('没有账号？立即注册'),
+              ).animate().fadeIn(delay: 280.ms, duration: AppMotion.entrance),
+              const SizedBox(height: 12),
+              const Text(
+                '演示账号：reader@example.com / 123456',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppPalette.graphite, fontSize: 11),
+              ).animate().fadeIn(delay: 320.ms, duration: AppMotion.entrance),
+            ],
           ),
         ),
       ),

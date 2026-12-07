@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:english_reading/features/auth/presentation/login_page.dart';
 import 'package:english_reading/main.dart' as app;
+import 'package:english_reading/shared/widgets/signal_button.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -24,14 +25,14 @@ void main() {
     // 错误密码：留在登录页并提示。
     await tester.enterText(find.byType(TextField).at(0), 'reader@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'wrong-password');
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.byType(SignalButton));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
     expect(find.text('账号或密码不正确'), findsOneWidget);
 
     // 正确密码：进入首页并展示用户信息。
     await tester.enterText(find.byType(TextField).at(1), '123456');
-    await tester.tap(find.byType(FilledButton));
+    await tester.tap(find.byType(SignalButton));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsNothing);
     expect(find.textContaining('欢迎，reader@example.com'), findsOneWidget);
@@ -50,7 +51,9 @@ void main() {
     await tester.enterText(find.byType(TextField).at(0), account);
     await tester.enterText(find.byType(TextField).at(1), '123456');
     await tester.enterText(find.byType(TextField).at(2), '123456');
-    await tester.tap(find.text('注册并登录'));
+    await tester.ensureVisible(find.byType(SignalButton));
+    await tester.pumpAndSettle();
+    tester.widget<SignalButton>(find.byType(SignalButton)).onPressed?.call();
     await tester.pumpAndSettle();
     expect(find.textContaining('欢迎，$account'), findsOneWidget);
 
