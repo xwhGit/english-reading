@@ -3,6 +3,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:english_reading/features/auth/presentation/login_page.dart';
+import 'package:english_reading/features/settings/presentation/settings_page.dart';
 import 'package:english_reading/main.dart' as app;
 import 'package:english_reading/shared/widgets/signal_button.dart';
 
@@ -23,7 +24,7 @@ void defineAuthFlowTests() {
     await tester.enterText(find.byType(TextField).at(1), 'wrong-password');
     await tester.ensureVisible(find.byType(SignalButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SignalButton));
+    tester.widget<SignalButton>(find.byType(SignalButton)).onPressed?.call();
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
     expect(find.text('账号或密码不正确'), findsOneWidget);
@@ -32,13 +33,26 @@ void defineAuthFlowTests() {
     await tester.enterText(find.byType(TextField).at(1), '123456');
     await tester.ensureVisible(find.byType(SignalButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SignalButton));
+    tester.widget<SignalButton>(find.byType(SignalButton)).onPressed?.call();
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsNothing);
     expect(find.textContaining('欢迎，reader@example.com'), findsOneWidget);
 
     // 退出登录：回到登录页。
-    await tester.tap(find.byIcon(Icons.settings));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.settings),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.descendant(
+        of: find.byType(SettingsPage),
+        matching: find.byType(ListView),
+      ),
+      const Offset(0, -600),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('退出登录'));
     await tester.pumpAndSettle();

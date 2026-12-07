@@ -14,6 +14,7 @@ import '../../../data/models/reader_settings.dart';
 import '../../../data/models/reading_progress.dart';
 import '../../../data/models/vocabulary_item.dart';
 import '../../../data/repositories/repository_providers.dart';
+import '../../../shared/widgets/completion_celebration.dart';
 import '../../../shared/widgets/progress_ring.dart';
 import '../../../shared/widgets/signal_button.dart';
 import '../../../shared/widgets/skeleton_loader.dart';
@@ -49,6 +50,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
   late final AnimationController _entryController;
   late final CurvedAnimation _entryAnimation;
   double _progress = 0;
+  int _lastKnownOffset = 0;
   String? _animatedArticleId;
   String? _restoredArticleId;
   String? _layoutSignature;
@@ -63,6 +65,10 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
   bool _suppressProgressSave = false;
   WordPickOverlay? _wordOverlay;
   final List<GlobalKey> _paragraphKeys = [];
+  int _celebrationTrigger = 0;
+  String? _completionArticleId;
+  bool? _lastCompletion;
+  bool _celebrationScheduled = false;
 
   @override
   void initState() {
@@ -110,11 +116,16 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _positionTimer = null;
     _pendingPosition = null;
     _progress = 0;
+    _lastKnownOffset = 0;
     _animatedArticleId = null;
     _restoredArticleId = null;
     _pendingLayoutPercent = null;
     _pendingSourceOffset = widget.sourceOffset;
     _suppressProgressSave = false;
+    _celebrationTrigger = 0;
+    _completionArticleId = null;
+    _lastCompletion = null;
+    _celebrationScheduled = false;
     _entryController.reset();
     _jumpTo(0);
     _startReadingTimer(widget.articleId);
@@ -152,6 +163,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     if (!moved && !completionChanged) return;
 
     if (moved) setState(() => _progress = next);
+    _lastKnownOffset = offset.round();
     _pendingPosition = _PendingPosition(
       progress: next,
       offset: offset.round(),
@@ -183,7 +195,10 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     if (target == null) return;
     final progress = pending?.progress ?? _progress;
     final offset = pending?.offset ??
-        (_scrollController.hasClients ? _scrollController.offset.round() : 0);
+        (_scrollController.hasClients
+            ? _scrollController.offset.round()
+            : _lastKnownOffset);
+    _lastKnownOffset = offset;
     final completed = pending?.isCompleted ??
         _progress >= 0.995 ||
         (_scrollController.hasClients &&
@@ -229,6 +244,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     final target = offset.isFinite ? offset.clamp(0.0, upper) : 0.0;
     _programmaticScroll = true;
     _scrollController.jumpTo(target);
+    _lastKnownOffset = target.round();
     _programmaticScroll = false;
   }
 
@@ -458,6 +474,24 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _wordOverlay!.show(details.globalPosition);
   }
 
+  /// isCompleted 首次由 false 变 true 时安排一次庆祝；已进入的已读文章不补播。
+  void _observeCompletion(ArticleDetailState detail) {
+    if (detail.status != ArticleDetailStatus.ready) return;
+    final completed = detail.progress?.isCompleted ?? false;
+    if (_completionArticleId != widget.articleId) {
+      _completionArticleId = widget.articleId;
+      _lastCompletion = completed;
+      return;
+    }
+    if (completed && _lastCompletion == false && !_celebrationScheduled) {
+      _celebrationScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _celebrationTrigger++);
+      });
+    }
+    _lastCompletion = completed;
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(readerSettingsProvider);
@@ -470,13 +504,16 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _trackLayoutSignature('${settings.fontSize}:${settings.lineHeight}');
     _playEntranceOnce(detail);
     _prepareRestore(detail);
+    _observeCompletion(detail);
 
     final colorScheme = Theme.of(context).colorScheme;
     final divider = colorScheme.brightness == Brightness.dark
         ? AppPalette.paperDim.withValues(alpha: 0.24)
         : AppPalette.hairline;
 
-    return Scaffold(
+    return Stack(
+      children: [
+        Scaffold(
       appBar: AppBar(
         title: Hero(
           tag: 'article-title-${widget.articleId}',
@@ -544,6 +581,13 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
             ? null
             : () => context.go('/articles/${detail.nextArticle!.id}'),
       ),
+        ),
+        Positioned(
+          top: 112,
+          right: 24,
+          child: CompletionCelebration(trigger: _celebrationTrigger),
+        ),
+      ],
     );
   }
 

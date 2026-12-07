@@ -307,6 +307,42 @@ void main() {
     );
   });
 
+  testWidgets('阅读完成触发一次有限庆祝，且不阻塞进度写入', (tester) async {
+    final progressRepository = FakeReadingProgressRepository();
+    await _pumpDetail(
+      tester,
+      articleRepository: FakeArticleRepository(_articles()),
+      progressRepository: progressRepository,
+    );
+
+    final list = tester.widget<ListView>(find.byType(ListView).first);
+    list.controller!.jumpTo(list.controller!.position.maxScrollExtent);
+
+    var appeared = false;
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 20));
+      if (find.bySemanticsLabel('completion-celebration').evaluate().isNotEmpty) {
+        appeared = true;
+        break;
+      }
+    }
+    expect(appeared, isTrue);
+
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('completion-celebration'), findsNothing);
+    expect(
+      progressRepository.saved.any(
+        (progress) =>
+            progress.articleId == 'seed-1' && progress.isCompleted == true,
+      ),
+      isTrue,
+    );
+
+    await tester.tap(find.bySemanticsLabel('font-size-increase'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('completion-celebration'), findsNothing);
+  });
+
   testWidgets('加载失败显示错误态，重试后加载正文', (tester) async {
     final repository = FakeArticleRepository(_articles(), fail: true);
     await _pumpDetail(tester, articleRepository: repository);

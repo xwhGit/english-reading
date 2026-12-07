@@ -7,6 +7,7 @@
 - [产品需求文档](PRD-英语阅读学习App.md)
 - [技术文档](技术文档.md)
 - [评测方案](评测方案-英语阅读学习App.md)
+- [设计规范](design.md)
 
 ## 技术栈
 
@@ -80,12 +81,13 @@ flutter run -d chrome
 # 静态分析（当前 0 issue）
 flutter analyze
 
-# 运行组件测试
+# 运行组件测试（当前 48/48 通过）
 flutter test
 
-# 集成测试（真机 / 模拟器，默认不截图、自动重置登录态和阅读进度）
-# 全量回归：只构建一次 APK（推荐）
+# 集成测试（真机 / 模拟器，自动重置登录态和阅读进度）
+# 全量回归：只构建一次 APK（推荐，当前双端 8/8 通过）
 flutter test integration_test/all_flows_test.dart
+flutter test integration_test/animation_flow_test.dart
 
 # 日常只跑改动相关的单文件
 flutter test integration_test/auth_flow_test.dart
@@ -161,6 +163,75 @@ test/                           # 测试
 
 详细说明见 [技术文档](技术文档.md)。
 
+### 架构图与数据流
+
+```mermaid
+flowchart LR
+  UI[features/* 页面] --> R[data/repositories 仓储]
+  R --> DAO[data/local/daos DAO]
+  DAO --> DB[(SQLite english_reading.db)]
+  DAO --> CFG[app_config KV]
+  SHARED[shared/* 组件与动效] --> UI
+  CORE[core/* 主题与常量] --> UI
+  APP[app/router.dart] --> UI
+```
+
+- `app/`：MaterialApp.router、主题与 go_router（含 `/home`、`/articles`、`/vocabulary`、`/settings` 四个 StatefulShell 分支）；
+- `features/`：按业务模块组织页面，只依赖仓储抽象；
+- `shared/`：ProgressRing、CollectButton、SkeletonLoader、AppTabBar、AppDrawer、CompletionCelebration、页面转场；
+- `data/`：模型、DAO、仓储与 SQLite；所有写入本地完成，飞行模式下可用；
+- `core/`：AppPalette、AppMotion、AppTheme 与全局常量。
+
+### 本地表结构与索引
+
+完整建表 SQL 见 `lib/data/local/schema.dart`，当前数据库版本为 1，`onConfigure` 开启外键约束。
+
+| 表 | 主键 | 关键字段 | 说明 |
+|---|---|---|---|
+| `articles` | `id` | `category`, `difficulty`, `content`, `word_count`, `published_at` | 种子文章正文与元数据 |
+| `reading_progress` | `id` | `article_id`(UNIQUE), `scroll_offset`, `progress_percent`, `is_completed`, `total_read_seconds`, `updated_at` | 每篇一条，UPSERT 幂等 |
+| `vocabulary` | `id` | `word`, `definition`, `article_id`, `source_offset`, `created_at` | 生词与原文字符偏移 |
+| `event_queue` | `event_id` | `event_name`, `payload`, `created_at`, `retry_count`, `reported_at` | 埋点预留队列，event_id 去重 |
+| `app_config` | `key` | `value` | Token、主题、字号等 KV |
+
+索引：`idx_articles_category`（分类筛选）、`idx_vocabulary_word`（生词查询）、`idx_event_queue_reported`（待上报扫描）。
+
+### 动效清单与参数
+
+编号沿用 `temp/TODO.md` 第二节；评测方案 3.7 的编号略有差异。
+
+| 编号 | 触发点 | 时长 | 曲线 | 实现位置 | 可收敛 | Signal 用量 |
+|---|---|---|---|---|---|---|
+| ANIM-01 共享元素 | 卡片点击进详情 | Hero 默认约 300ms + 入场 360ms | `easeOutCubic` | `article_list_page.dart` / `article_detail_page.dart` | 是 | 0 |
+| ANIM-02 手势返回 | 详情页左缘右滑 | 跟手无时长；取消回弹 220ms；完成 280ms | `easeOutCubic` / `easeInCubic` | `shared/animations/page_transitions.dart` + `app/router.dart` | 是 | 0 |
+| ANIM-03 列表 stagger | 进入列表页 | 360ms，间隔 60ms | `easeOutCubic` | `article_list_page.dart` | 是 | 选中 Chip 2px 描边 |
+| ANIM-04 正文入场 | 正文首次就绪 | 360ms | `easeOutCubic` | `article_detail_page.dart` | 是 | 0 |
+| ANIM-05 进度动效 | 滚动推进 / 完成 | 220ms | `easeOutCubic` | `shared/widgets/progress_ring.dart` | 是 | 环形进度条 |
+| ANIM-06 完成庆祝 | `isCompleted` 首次为 true | 600ms | `easeOutBack` | `shared/widgets/completion_celebration.dart` | 是 | 右上角 72×72 自绘图形，单屏 <5% |
+| ANIM-07 收藏反馈 | 点击收藏 | 220ms | `easeOutBack` | `shared/widgets/collect_button.dart` | 是 | 2px 描边 + 3px 底块 |
+| ANIM-08 Tab 指示器 | 主导航切换 | 220ms | `easeOutCubic` | `shared/widgets/app_tab_bar.dart` | 是 | 24×2 指示条 |
+| ANIM-09 骨架屏 | 列表/正文加载态 | 1200ms（有限） | shimmer 默认 | `shared/widgets/skeleton_loader.dart` | 是 | 0 |
+| HOME-01 首页入场 | 进入首页 | 360ms，间隔 70ms | `easeOutCubic` | `features/home/presentation/home_page.dart` | 是 | Hero 卡发丝线 + 推荐卡 28×2 条 |
+| HOME-02 侧边栏入场 | 打开抽屉 | 220–360ms | `easeOutCubic` | `shared/widgets/app_drawer.dart` | 是 | 选中项 3×22 发丝条 |
+
+所有动画均为有限时长或状态驱动；组件测试用 `pumpAndSettle` 验证收敛。Signal 仅用于「正在发生」的小面积状态，未引入 Lottie、图片资源或无限循环动画。
+
+### 动效性能与演示素材
+
+帧时序数据与双端验证结果见 [`temp/animation_report.md`](temp/animation_report.md)。本次交付采用双端各 10 张等价帧序列截图（位于 `temp/screenshots/`），覆盖共享元素转场、右滑返回、长按取词、收藏反馈、完成庆祝与 Tab 指示器：
+
+- `android-gesture-back.png` / `ios-gesture-back.png`：拖动中列表页从左侧露出、详情页跟手右移；
+- `android-celebration.png` / `ios-celebration.png`：完成态 Signal 小面积庆祝；
+- `android-tab-indicator.png` / `ios-tab-indicator.png`：选中项切换后的指示器位置；
+- `{android,ios}-motion-shared-element-{before,mid,after}.png`、`*-motion-long-press.png`、`*-motion-collect-feedback.png` 为相邻帧序列；
+- `android-live-home.png`、`android-live-drawer.png`、`android-live-settings.png` 为新版首页、侧边栏与设置页实机截图。
+
+### 埋点方案（预留）
+
+- 事件模型：`page_view` / `article_open` / `read_duration` / `word_collect` / `article_finish`，公共参数含 `device_id`、`user_id`、`session_id`、`app_version`、`platform`、`ts`；
+- 上报链路：`analytics_service.dart` 以 UUID 生成 `event_id` 写入 `event_queue`，`ConflictAlgorithm.ignore` 去重；上报失败递增 `retry_count`，恢复网络后批量补报；
+- 当前状态：事件模型与队列表已具备，业务埋点调用与批量上报器尚未接入主链路，属于 P1 后续版本。
+
 ## 种子数据
 
 首次启动时自动将 `assets/data/seed_articles.json` 导入本地 SQLite；仅在文章表为空时导入，避免覆盖用户数据。新增文章可直接编辑该 JSON 文件（需保持 `id` 唯一）。
@@ -200,4 +271,4 @@ feat(阅读): 增加文章进度恢复能力
 - 当前为本地单数据源（SQLite + 内置种子），无在线同步：**网络恢复后本地改动上行 N/A**，也没有跨端冲突，因此无需版本号 / LWW / 失败退避 / 冷启动补报；`dio` 仅为后续版本预留，未接入主链路；
 - 登录为本地 Mock 校验，非真实鉴权服务；
 - 生词释义来自内置 Mock 词表（`lib/data/dictionary/mock_dictionary.dart`），未命中词表时使用带来源标注的语境释义占位，未接入在线词典；
-- 庆祝动效、搜索、AI 能力等后续版本功能尚未实现。
+- 搜索、AI 能力、数据埋点业务调用与批量上报等后续版本功能尚未实现；庆祝动效已按 `design.md` 自绘实现。

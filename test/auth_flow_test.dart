@@ -8,6 +8,7 @@ import 'package:english_reading/data/models/user.dart';
 import 'package:english_reading/data/repositories/auth_repository.dart';
 import 'package:english_reading/features/auth/presentation/auth_controller.dart';
 import 'package:english_reading/features/auth/presentation/login_page.dart';
+import 'package:english_reading/features/settings/presentation/settings_page.dart';
 
 class FakeAuthRepository extends AuthRepository {
   FakeAuthRepository() : super(ConfigDao());
@@ -116,7 +117,20 @@ void main() {
 
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.settings));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.settings),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.descendant(
+        of: find.byType(SettingsPage),
+        matching: find.byType(ListView),
+      ),
+      const Offset(0, -600),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('退出登录'));
     await tester.pumpAndSettle();
