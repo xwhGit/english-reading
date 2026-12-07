@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../data/repositories/auth_repository.dart';
+import 'auth_controller.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -14,7 +14,6 @@ class LoginPage extends ConsumerStatefulWidget {
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _usernameController = TextEditingController(text: 'reader@example.com');
   final _passwordController = TextEditingController(text: '123456');
-  final _repository = AuthRepository();
   bool _loading = false;
   String? _error;
 
@@ -23,10 +22,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _loading = true;
       _error = null;
     });
-    final user = await _repository.login(
-      _usernameController.text.trim(),
-      _passwordController.text,
-    );
+    final user = await ref.read(authProvider.notifier).login(
+          _usernameController.text.trim(),
+          _passwordController.text,
+        );
     if (!mounted) return;
     setState(() => _loading = false);
     if (user == null) {
@@ -68,21 +67,34 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     border: OutlineInputBorder(),
                     prefixIcon: Icon(Icons.lock),
                   ),
+                  onSubmitted: (_) => _loading ? null : _submit(),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),
                   Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 ],
                 const SizedBox(height: 24),
-                FilledButton(
-                  onPressed: _loading ? null : _submit,
-                  child: _loading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('登录'),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _loading ? null : _submit,
+                    child: _loading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('登录'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/register'),
+                  child: const Text('没有账号？立即注册'),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  '演示账号：reader@example.com / 123456',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],
             ),

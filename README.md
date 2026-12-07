@@ -72,7 +72,7 @@ flutter run -d chrome
 | `reader@example.com` | `123456` |
 | `demo@example.com` | `123456` |
 
-登录为本地 Mock 校验，Token 保存在 SQLite `app_config` 表，重启 App 保持登录态。
+登录为本地 Mock 校验，Token 保存在 SQLite `app_config` 表，重启 App 保持登录态。也可在登录页点击「没有账号？立即注册」创建新账号，注册成功后自动登录；新账号同样保存在本地 `app_config` 表。设置页可退出登录。
 
 ## 调试
 

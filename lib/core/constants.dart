@@ -13,6 +13,8 @@ class AppConstants {
 
   // 本地存储 Key
   static const String authTokenKey = 'auth_token';
+  static const String authUsernameKey = 'auth_username';
+  static const String mockAccountsKey = 'mock_accounts';
   static const String themeModeKey = 'theme_mode';
   static const String fontSizeKey = 'reading_font_size';
 }
