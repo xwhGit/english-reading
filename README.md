@@ -4,13 +4,16 @@
 
 一款离线优先的英语阅读学习应用，支持文章分类浏览、沉浸式阅读、阅读进度恢复、生词收藏、正文单词高亮与数据埋点。基于 Flutter 构建，可在 iOS / Android / Web 运行。
 
-**正文词汇交互**：每篇文章自动为前 10 个有内置释义的单词加虚线下划线，**单击**即可查看解释；**长按任意英文单词**可收藏为生词。已收藏词在正文中持续高亮；从生词本跳回原文时，目标词会呼吸式激活并保持加粗高亮，便于定位（手势由同一个 `GestureDetector` 裁决，长按不会误触发单击）。
+## 演示视频
+
+[完整演示视频（约 44 秒，iOS 模拟器录制）](https://github.com/xwhGit/english-reading/blob/main/demo/english-reading-full-demo.mp4) · [下载直链](https://raw.githubusercontent.com/xwhGit/english-reading/main/demo/english-reading-full-demo.mp4)
 
 ## 相关文档
 
 - [产品需求文档](PRD-英语阅读学习App.md)
 - [技术文档](技术文档.md)
 - [评测方案](评测方案-英语阅读学习App.md)
+- [评测总结](评测总结.md)
 - [设计规范](design.md)
 - [数据埋点方案](ANALYTICS.md)
 
