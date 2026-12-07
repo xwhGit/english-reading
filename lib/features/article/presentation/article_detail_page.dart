@@ -169,7 +169,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _readingTimer?.cancel();
     _timedArticleId = articleId;
     _readingTimer = Timer.periodic(
-      const Duration(seconds: 1),
+      ref.read(readingTickIntervalProvider),
       (_) => _flushReadingDuration(),
     );
   }
@@ -180,7 +180,7 @@ class _ArticleDetailPageState extends ConsumerState<ArticleDetailPage>
     _timedArticleId = null;
   }
 
-  /// 每个前台整秒落库一次；切后台 / dispose 仅停止计时，避免补记不足一秒。
+  /// 前台按 [readingTickIntervalProvider] 的间隔落库；切后台 / dispose 仅停止计时。
   void _flushReadingDuration() {
     final target = _progressNotifier;
     if (target == null) return;

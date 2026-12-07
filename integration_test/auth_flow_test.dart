@@ -6,25 +6,23 @@ import 'package:english_reading/features/auth/presentation/login_page.dart';
 import 'package:english_reading/main.dart' as app;
 import 'package:english_reading/shared/widgets/signal_button.dart';
 
+import 'support/harness.dart';
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  defineAuthFlowTests();
+}
 
+void defineAuthFlowTests() {
   testWidgets('账号与登录全链路：错误密码、登录、注册、退出', (tester) async {
-    await app.main();
-    await tester.pumpAndSettle();
-
-    // 若上一次运行留下了登录态，先退出，保证从登录页开始。
-    if (find.byType(LoginPage).evaluate().isEmpty) {
-      await tester.tap(find.byIcon(Icons.settings));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('退出登录'));
-      await tester.pumpAndSettle();
-    }
+    await startApp(tester);
     expect(find.byType(LoginPage), findsOneWidget);
 
     // 错误密码：留在登录页并提示。
     await tester.enterText(find.byType(TextField).at(0), 'reader@example.com');
     await tester.enterText(find.byType(TextField).at(1), 'wrong-password');
+    await tester.ensureVisible(find.byType(SignalButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(SignalButton));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);
@@ -32,6 +30,8 @@ void main() {
 
     // 正确密码：进入首页并展示用户信息。
     await tester.enterText(find.byType(TextField).at(1), '123456');
+    await tester.ensureVisible(find.byType(SignalButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(SignalButton));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsNothing);
@@ -58,7 +58,7 @@ void main() {
     expect(find.textContaining('欢迎，$account'), findsOneWidget);
 
     // 重启式验证：登录态已落库，重新进入应用应直接到首页。
-    await app.main();
+    await app.main(overrides: integrationTestOverrides);
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsNothing);
     expect(find.textContaining('欢迎，$account'), findsOneWidget);

@@ -1,0 +1,17 @@
+import 'package:integration_test/integration_test.dart';
+
+import 'article_detail_flow_test.dart' as detail;
+import 'article_list_flow_test.dart' as list;
+import 'auth_flow_test.dart' as auth;
+import 'reading_progress_flow_test.dart' as progress;
+
+/// 全量回归入口：只构建/安装一次 APK，四个用例在同一个应用进程中依次运行。
+/// 日常改哪块就跑对应单文件，提交前用这个文件做一次全量。
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  list.defineArticleListFlowTests();
+  detail.defineArticleDetailFlowTests();
+  auth.defineAuthFlowTests();
+  progress.defineReadingProgressFlowTests();
+}

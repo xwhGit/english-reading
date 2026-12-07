@@ -10,28 +10,24 @@ import 'package:english_reading/data/repositories/article_repository.dart';
 import 'package:english_reading/features/article/presentation/article_detail_page.dart';
 import 'package:english_reading/features/article/presentation/article_list_controller.dart';
 import 'package:english_reading/features/article/presentation/article_list_page.dart';
-import 'package:english_reading/features/auth/presentation/login_page.dart';
-import 'package:english_reading/main.dart' as app;
-import 'package:english_reading/shared/widgets/signal_button.dart';
+
+import 'support/harness.dart';
 
 void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  defineArticleListFlowTests();
+}
+
+void defineArticleListFlowTests() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('文章列表：种子、筛选、刷新、骨架屏、长列表与详情', (tester) async {
-    await app.main();
-    await tester.pumpAndSettle();
-    if (Platform.isAndroid) {
+    await startApp(tester);
+    if (screenshotsEnabled && Platform.isAndroid) {
       await binding.convertFlutterSurfaceToImage();
     }
+    await signInIfNeeded(tester);
 
-    if (find.byType(LoginPage).evaluate().isNotEmpty) {
-      await tester.enterText(find.byType(TextField).at(0), 'reader@example.com');
-      await tester.enterText(find.byType(TextField).at(1), '123456');
-      await tester.tap(find.byType(SignalButton));
-      await tester.pumpAndSettle();
-    }
-
-    // 启动时 seedIfEmpty() 已把 20 篇种子文章写入本地库。
     final seeded = await ArticleRepository().getArticles();
     expect(seeded, hasLength(20));
 
@@ -48,13 +44,11 @@ void main() {
     expect(container.read(articleListProvider).showSkeleton, isTrue);
     await tester.pumpAndSettle();
     expect(container.read(articleListProvider).showSkeleton, isFalse);
-    await _capture(binding, 'article-list-initial');
+    await capture(binding, tester, 'article-list-initial');
 
-    ArticleListState readState(WidgetTester tester) {
-      return container.read(articleListProvider);
-    }
+    ArticleListState readState() => container.read(articleListProvider);
 
-    var state = readState(tester);
+    var state = readState();
     expect(state.articles, hasLength(20));
     expect(state.visibleCount, 20);
     expect(
@@ -65,18 +59,18 @@ void main() {
     // 分类筛选：科技 5 篇。
     await tester.tap(find.text('科技'));
     await tester.pumpAndSettle();
-    state = readState(tester);
+    state = readState();
     expect(state.articles, hasLength(5));
     expect(
       state.articles.every((article) => article.category == ArticleCategory.tech),
       isTrue,
     );
-    await _capture(binding, 'article-list-tech');
+    await capture(binding, tester, 'article-list-tech');
 
     // 难度叠加：科技 + 中级 2 篇。
     await tester.tap(find.text('中级'));
     await tester.pumpAndSettle();
-    state = readState(tester);
+    state = readState();
     expect(state.articles, hasLength(2));
     expect(
       state.articles.every(
@@ -96,10 +90,10 @@ void main() {
     );
     await tester.runAsync(() => indicator.onRefresh());
     await tester.pumpAndSettle();
-    state = readState(tester);
+    state = readState();
     expect(state.articles, hasLength(20));
     expect(state.visibleCount, 20);
-    await _capture(binding, 'article-list-refreshed');
+    await capture(binding, tester, 'article-list-refreshed');
 
     // 长列表分批滚动：连续拖动后不应出现重复项。
     final listFinder = find.descendant(
@@ -110,28 +104,18 @@ void main() {
       await tester.drag(listFinder, const Offset(0, -600));
       await tester.pumpAndSettle();
     }
-    state = readState(tester);
+    state = readState();
     expect(state.visibleCount, 20);
     expect(
       state.visibleArticles.map((article) => article.id).toSet(),
       hasLength(20),
     );
-    await _capture(binding, 'article-list-scrolled');
+    await capture(binding, tester, 'article-list-scrolled');
 
     // 进入详情。
     await tester.tap(find.text('The Loom and the Ladder'));
     await tester.pumpAndSettle();
     expect(find.byType(ArticleDetailPage), findsOneWidget);
-    await _capture(binding, 'article-detail');
+    await capture(binding, tester, 'article-detail');
   });
-}
-
-Future<void> _capture(
-  IntegrationTestWidgetsFlutterBinding binding,
-  String name,
-) async {
-  final bytes = await binding.takeScreenshot(name);
-  final path = '${Directory.systemTemp.path}/$name.png';
-  await File(path).writeAsBytes(bytes, flush: true);
-  debugPrint('SCREENSHOT_PATH $name $path');
 }

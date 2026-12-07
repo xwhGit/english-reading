@@ -9,7 +9,8 @@ import 'data/repositories/repository_providers.dart';
 import 'features/auth/presentation/auth_controller.dart';
 import 'features/settings/presentation/reader_settings_controller.dart';
 
-Future<void> main() async {
+/// [overrides] 供集成测试注入短计时等测试专用依赖，生产启动无需传参。
+Future<void> main({Iterable<Object> overrides = const []}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final authRepository = AuthRepository();
@@ -21,17 +22,20 @@ Future<void> main() async {
   final settingsRepository = ReaderSettingsRepository();
   final readerSettings = await settingsRepository.load();
 
+  final scopeOverrides = <Object>[
+    authRepositoryProvider.overrideWithValue(authRepository),
+    initialUserProvider.overrideWithValue(restoredUser),
+    articleRepositoryProvider.overrideWithValue(articleRepository),
+    readerSettingsRepositoryProvider.overrideWithValue(settingsRepository),
+    readerSettingsProvider.overrideWith(
+      () => ReaderSettingsController(readerSettings),
+    ),
+    ...overrides,
+  ];
+
   runApp(
     ProviderScope(
-      overrides: [
-        authRepositoryProvider.overrideWithValue(authRepository),
-        initialUserProvider.overrideWithValue(restoredUser),
-        articleRepositoryProvider.overrideWithValue(articleRepository),
-        readerSettingsRepositoryProvider.overrideWithValue(settingsRepository),
-        readerSettingsProvider.overrideWith(
-          () => ReaderSettingsController(readerSettings),
-        ),
-      ],
+      overrides: scopeOverrides.cast(),
       child: const EnglishReadingApp(),
     ),
   );

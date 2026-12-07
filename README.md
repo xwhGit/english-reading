@@ -83,6 +83,19 @@ flutter analyze
 # 运行组件测试
 flutter test
 
+# 集成测试（真机 / 模拟器，默认不截图、自动重置登录态和阅读进度）
+# 全量回归：只构建一次 APK（推荐）
+flutter test integration_test/all_flows_test.dart
+
+# 日常只跑改动相关的单文件
+flutter test integration_test/auth_flow_test.dart
+flutter test integration_test/article_list_flow_test.dart
+flutter test integration_test/article_detail_flow_test.dart
+flutter test integration_test/reading_progress_flow_test.dart
+
+# 需要截图排查 UI 时加上（输出到系统临时目录 english-reading-screenshots）
+flutter test integration_test/all_flows_test.dart --dart-define=INTEGRATION_SCREENSHOTS=true
+
 # 热重载：运行中输入 r
 # 热重启：运行中输入 R
 

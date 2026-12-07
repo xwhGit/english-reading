@@ -8,27 +8,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:english_reading/data/models/reader_settings.dart';
 import 'package:english_reading/data/repositories/article_repository.dart';
 import 'package:english_reading/features/article/presentation/article_detail_page.dart';
-import 'package:english_reading/features/auth/presentation/login_page.dart';
 import 'package:english_reading/features/settings/presentation/reader_settings_controller.dart';
-import 'package:english_reading/main.dart' as app;
-import 'package:english_reading/shared/widgets/signal_button.dart';
+
+import 'support/harness.dart';
 
 void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  defineArticleDetailFlowTests();
+}
+
+void defineArticleDetailFlowTests() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('文章详情：正文加载、排版调整、主题切换与上下篇', (tester) async {
-    await app.main();
-    await tester.pumpAndSettle();
-    if (Platform.isAndroid) {
+    await startApp(tester);
+    if (screenshotsEnabled && Platform.isAndroid) {
       await binding.convertFlutterSurfaceToImage();
     }
-
-    if (find.byType(LoginPage).evaluate().isNotEmpty) {
-      await tester.enterText(find.byType(TextField).at(0), 'reader@example.com');
-      await tester.enterText(find.byType(TextField).at(1), '123456');
-      await tester.tap(find.byType(SignalButton));
-      await tester.pumpAndSettle();
-    }
+    await signInIfNeeded(tester);
 
     await tester.tap(find.text('开始阅读'));
     await tester.pumpAndSettle();
@@ -45,7 +42,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ArticleDetailPage), findsOneWidget);
     expect(find.textContaining(firstParagraph.substring(0, 24)), findsWidgets);
-    await _capture(binding, 'detail-loaded');
+    await capture(binding, tester, 'detail-loaded');
 
     TextStyle bodyStyle() {
       final finder = find.ancestor(
@@ -62,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(bodyStyle().fontSize, closeTo(beforeFontSize! + 2, 1e-9));
     expect(bodyStyle().height, closeTo(beforeLineHeight! + 0.1, 1e-9));
-    await _capture(binding, 'detail-typography');
+    await capture(binding, tester, 'detail-typography');
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(ArticleDetailPage)),
@@ -71,13 +68,13 @@ void main() {
     await tester.tap(find.text(_themeLabel(beforeTheme)));
     await tester.pumpAndSettle();
     expect(container.read(readerSettingsProvider).theme, isNot(beforeTheme));
-    await _capture(binding, 'detail-theme');
+    await capture(binding, tester, 'detail-theme');
 
     if (nextIndex < articles.length) {
       await tester.tap(find.text('下一篇'));
       await tester.pumpAndSettle();
       expect(find.text(articles[nextIndex].title), findsWidgets);
-      await _capture(binding, 'detail-next');
+      await capture(binding, tester, 'detail-next');
 
       await tester.tap(find.text('上一篇'));
       await tester.pumpAndSettle();
@@ -92,21 +89,4 @@ String _themeLabel(ReaderTheme theme) {
     ReaderTheme.dark => '夜间',
     ReaderTheme.eyeCare => '护眼',
   };
-}
-
-Future<void> _capture(
-  IntegrationTestWidgetsFlutterBinding binding,
-  String name,
-) async {
-  final bytes = await binding.takeScreenshot(name);
-  var directory = Directory('${Directory.current.path}/temp/screenshots');
-  if (!directory.path.startsWith('/Users/')) {
-    directory = Directory('${Directory.systemTemp.path}/screenshots');
-  }
-  if (!directory.existsSync()) {
-    directory.createSync(recursive: true);
-  }
-  final path = '${directory.path}/$name.png';
-  await File(path).writeAsBytes(bytes, flush: true);
-  debugPrint('SCREENSHOT_PATH $name $path');
 }

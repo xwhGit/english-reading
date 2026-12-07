@@ -6,6 +6,11 @@ import '../../../data/models/article.dart';
 import '../../../data/models/reading_progress.dart';
 import '../../../data/repositories/repository_providers.dart';
 
+/// 前台阅读时长的落库间隔。集成测试可覆盖为更短间隔，避免真实秒级等待。
+final readingTickIntervalProvider = Provider<Duration>(
+  (_) => const Duration(seconds: 1),
+);
+
 enum ArticleDetailStatus { loading, ready, error }
 
 class ArticleDetailState {
